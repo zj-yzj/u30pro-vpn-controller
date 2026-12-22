@@ -1,6 +1,6 @@
 id=codex_u30pro_vpn
 name=U30 Pro VPN Controller
 version=@@VERSION@@
-versionCode=220002
+versionCode=220003
 author=zj-yzj
 description=Fresh install or stock 1.3.0 upgrade on rooted MU5358 B23. Turn VPN off first. Reboot, then import the matching UFI plugin.

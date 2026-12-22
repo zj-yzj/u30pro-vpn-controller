@@ -1,14 +1,16 @@
 # 从 v1.3.0 升级，保留订阅和节点
 
-[English](upgrade.en.md) · [项目首页](../README.md) · [下载 v2.2.0-rc.2](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) · [全新安装](install.md)
+[English](upgrade.en.md) · [项目首页](../README.md) · [下载 v2.2.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0) · [全新安装](install.md)
 
-**不用卸载旧模块，也不用重新录入订阅。** 这条路径只适用于[官方 v1.3.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) 在[支持的 U30 Pro B23](install.md#安装前确认) 上完成的正常安装。请先确认旧版能正常打开。rc.1、其他版本、改包、手工部署和未完成的安装暂时不支持，请保留现状。
+**不用卸载旧模块，也不用重新录入订阅。** 这条路径只适用于[官方 v1.3.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) 在[支持的 U30 Pro B23](install.md#安装前确认) 上完成的正常安装。请先确认旧版能正常打开。其他版本、改包、手工部署和未完成的安装暂时不支持，请保留现状。
 
-这是预发布版，目前只做了[主机模拟](testing.md)。如果这台设备是你唯一的联网方式，建议先等真机验证。升级期间 VPN 关闭，客户端可能直接联网。请暂停需要 VPN 的任务，保持供电和管理入口可用，另行妥善保管订阅原链接。
+**已安装 RC1 或 RC2？** 保留现有模块和同版插件，不要覆盖安装 v2.2.0。已装 RC2 的用户如需重新导入，请用 [RC2 专用插件](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt)。
+
+目前只做了[主机模拟](testing.md)。如果这台设备是你唯一的联网方式，建议先等真机验证。升级期间 VPN 关闭，客户端可能直接联网。请暂停需要 VPN 的任务，保持供电和管理入口可用，另行妥善保管订阅原链接。
 
 ## 准备文件
 
-1. 下载 [安装器 APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Installer.apk) 或 [Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Magisk.zip)，**二选一**。再下载同版 [UFI 插件](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) 和 [SHA256SUMS](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS)，按[下载说明](install.md#下载哪些文件)核对摘要。升级会校验并复用旧版的 Mihomo 核心。
+1. 下载 [安装器 APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/U30ProVPN-2.2.0-Installer.apk) 或 [Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/U30ProVPN-2.2.0-Magisk.zip)，**二选一**。再下载同版 [UFI 插件](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/U30ProVPN.txt) 和 [SHA256SUMS](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/SHA256SUMS)，按[下载说明](install.md#下载哪些文件)核对摘要。升级会校验并复用旧版的 Mihomo 核心。
 2. **先关闭 VPN，再安装新版 APK 或 ZIP。** 在旧版点“关闭 VPN”，等状态显示已关闭，并确认没有正在执行的订阅更新、切换或测速。仅退出应用不会关闭 VPN。确认 Magisk 中旧模块已启用，没有待重启、更新或移除的操作。
 3. 关闭旧插件页面。在升级重启完成前不要操作旧版。不要删除旧模块、圆屏控制应用或数据。
 

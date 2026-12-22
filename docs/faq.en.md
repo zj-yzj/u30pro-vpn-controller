@@ -2,19 +2,21 @@
 
 [中文](faq.md) · [English](faq.en.md) · [Home](../README.en.md) · [Usage](usage.en.md)
 
-These answers cover the **v2.2.0-rc.2 prerelease**. Review the [installation requirements](install.en.md#before-installation). Hardware acceptance is pending. See [Testing](testing.en.md).
+These answers cover the **v2.2.0**. Review the [installation requirements](install.en.md#before-installation). Hardware acceptance is pending. See [Testing](testing.en.md).
 
-## Why does Latest still show v1.3.0?
+## Where can I download the stable release?
 
-v1.3.0 is still the stable release. Go to the [v2.2.0-rc.2 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) and expand **Assets**. Download the matching installer and `U30ProVPN.txt` there. The plugin under Latest is for v1.3.0.
+Open [v2.2.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0) and expand **Assets**. Choose the installer APK or Magisk ZIP and download the matching `U30ProVPN.txt` and `SHA256SUMS`. [Latest](https://github.com/zj-yzj/u30pro-vpn-controller/releases/latest) follows the latest stable release. For an older version, use its own release page.
+
+**Already on RC1 or RC2?** Keep your module and its matching plugin. Do not install v2.2.0 over either build. If you need to reimport the plugin on RC2, use the [RC2 plugin](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt).
 
 ## Do I need to uninstall v1.3.0 or enter my subscription again?
 
-No. On unmodified official v1.3.0, turn VPN off and wait for operations to finish. Install the update, reboot and replace the UFI plugin. Check your saved subscription, nodes and Global mode before enabling VPN. See the [upgrade guide](upgrade.en.md). Upgrades from rc.1 or private builds are unsupported.
+No. On unmodified official v1.3.0, turn VPN off and wait for operations to finish. Install the update, reboot and replace the UFI plugin. Check your saved subscription, nodes and Global mode before enabling VPN. See the [upgrade guide](upgrade.en.md). Upgrades from RC1, RC2 or private builds are unsupported.
 
 ## 1. Can I use it immediately after downloading source, building an APK or importing the plugin?
 
-Choose the Magisk ZIP or installer APK from the [v2.2.0-rc.2 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) and follow [Installation and recovery](install.en.md). Both install the same module on the U30 Pro. Import `U30ProVPN.txt` to add the interface to UFI.
+Choose the Magisk ZIP or installer APK from the [v2.2.0 release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0) and follow [Installation and recovery](install.en.md). Both install the same module on the U30 Pro. Import `U30ProVPN.txt` to add the interface to UFI.
 
 For a fresh installation, the installer checks the [preloaded official core](install.en.md#mihomo-core) first and downloads online if the file is missing or read access is restricted. An invalid local checksum stops installation. After reboot, enter your own subscription through UFI and enable VPN. To explore the interface without a device, use the [offline preview](usage.en.md#preview-on-a-computer).
 

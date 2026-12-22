@@ -4,7 +4,7 @@
 
 从仓库根目录开始。准备 Node.js 18+、npm、Go 1.27、PowerShell 7、JDK 17、Android Platform 35 和 Build Tools 35。构建者自行提供 SDK 和签名材料。
 
-安装用户直接查看 [v2.2.0-rc.2 预发布页](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) 和[安装说明](install.md)。本候选版支持全新安装和[从官方 v1.3.0 升级](upgrade.md)，实机验收尚未完成。自签名构建不能直接更新官方签名的应用。
+安装用户直接查看 [v2.2.0 正式版页面](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0) 和[安装说明](install.md)。本版支持全新安装和[从官方 v1.3.0 升级](upgrade.md)，实机验收尚未完成。自签名构建不能直接更新官方签名的应用。
 
 ## 双入口发布构建
 
@@ -21,9 +21,9 @@
 
 `-Node` 可指定 Node.js 路径。校验脚本会拒绝带有未提交修改的构建记录。自签构建可用 `-ExpectedCertificateSHA256` 传入预先从可信签名材料核对的证书指纹。请另用 Android Build Tools 的 `apksigner verify --print-certs` 核验两份 APK 的签名。妥善备份发行身份，私钥和密码保存在仓库外。
 
-仅本次 RC2 角标修订使用可选参数 `-ReuseRC2ControlAPK`，指向从原版官方 RC2 模块提取的圆屏 APK。构建器会核对固定 SHA-256 和签名，并与重新编译的清单、DEX 和资源逐项比对。普通构建省略此参数。网页角标和预览从 `package.json` 读取版本，打包时会核对两份 APK、三个 Go 程序及 Magisk 模块的版本。
+网页角标和预览从 `package.json` 读取版本，打包时会核对两份 APK、三个 Go 程序及 Magisk 模块的版本。
 
-上传文件仅为 `U30ProVPN-2.2.0-rc.2-Magisk.zip`、`U30ProVPN-2.2.0-rc.2-Installer.apk`、`U30ProVPN.txt`、`APK-CERTIFICATE.txt`、`release-manifest.json`、`SHA256SUMS`。请将 `work/` 中的中间文件留在本地。`installer-app/build.ps1` 可单独使用 `-ModuleZip` 编译安装器，参数与主机测试见[安装器说明](../installer-app/README.md)。
+上传文件仅为 `U30ProVPN-2.2.0-Magisk.zip`、`U30ProVPN-2.2.0-Installer.apk`、`U30ProVPN.txt`、`APK-CERTIFICATE.txt`、`release-manifest.json`、`SHA256SUMS`。请将 `work/` 中的中间文件留在本地。`installer-app/build.ps1` 可单独使用 `-ModuleZip` 编译安装器，参数与主机测试见[安装器说明](../installer-app/README.md)。
 
 发布前核对 `release-manifest.json` 中的源码提交、双配置和三份规则摘要。确认内嵌 ZIP 与外部模块一致。发布说明应列出本次测试结果及跳过项。主机验证与设备验收分开记录，详见[测试记录](testing.md)。
 

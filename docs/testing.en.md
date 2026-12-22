@@ -2,7 +2,7 @@
 
 [中文](testing.md) · [Project home](../README.en.md) · [Building](building.en.md)
 
-## v2.2.0-rc.2 release candidate
+## v2.2.0 release
 
 **Host checks and simulated installation only.** A clean B23 hardware install, upgrade from v1.3.0, reboot, real client traffic, power loss and uninstall still need validation. Previous personal-use results apply to older versions.
 
@@ -24,7 +24,7 @@
 Follow the [build instructions](building.en.md). Set `$v130Zip` to the downloaded [official v1.3.0 Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v1.3.0/U30ProVPN-1.3.0-Magisk.zip), `$officialCoreGzip` to the [original Mihomo archive](install.en.md#mihomo-core) and `$releaseOut` to the new build output directory. Run from the repository root and confirm that both tests ran. A skipped check does not count as a pass.
 
 ~~~powershell
-$env:U30PRO_TEST_MODULE_ZIP = (Resolve-Path "$releaseOut/U30ProVPN-2.2.0-rc.2-Magisk.zip").Path
+$env:U30PRO_TEST_MODULE_ZIP = (Resolve-Path "$releaseOut/U30ProVPN-2.2.0-Magisk.zip").Path
 $env:U30PRO_TEST_OFFLINE_CORE = (Resolve-Path $officialCoreGzip).Path
 $env:U30PRO_TEST_V130_ZIP = (Resolve-Path $v130Zip).Path
 go -C web-manager test ./internal/installer -run '^Test(ReleaseModuleZIP|ReleaseUpgradeV130)$' -count=1 -v
@@ -38,7 +38,7 @@ go -C web-manager test ./internal/installer -run '^Test(ReleaseModuleZIP|Release
 
 ## v1.3.0 stable release checks
 
-The stable release keeps the functionality tested on my own device, aligns release identifiers and advances Android version codes. These checks were rerun before publication:
+The v1.3.0 release kept the functionality tested on my own device, aligned release identifiers and advanced Android version codes. These checks were rerun before publication:
 
 | Check | Result |
 | --- | --- |

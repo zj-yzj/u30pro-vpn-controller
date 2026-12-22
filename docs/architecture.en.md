@@ -4,7 +4,7 @@
 
 ![U30 Pro data and management paths](assets/architecture.svg)
 
-In `v2.2.0-rc.2` the web panel and round screen share the on-device Go manager. Mihomo handles proxy forwarding in a separate process. The drawing illustrates the earlier architecture. For candidate validation, see [Testing](testing.en.md).
+In `v2.2.0` the web panel and round screen share the on-device Go manager. Mihomo handles proxy forwarding in a separate process. The drawing illustrates the earlier architecture. For release validation, see [Testing](testing.en.md).
 
 ```text
 UFI web panel -> existing UFI authenticated root API --+

@@ -2,7 +2,7 @@
 
 [简体中文](device-integration.md) · [Project home](../README.en.md)
 
-`v2.2.0-rc.2` supports fresh installs and [upgrades from official v1.3.0](upgrade.en.md) on U30 Pro B23 with working Magisk and UFI. See [Installation and recovery](install.en.md). End-to-end hardware acceptance is pending.
+`v2.2.0` supports fresh installs and [upgrades from official v1.3.0](upgrade.en.md) on U30 Pro B23 with working Magisk and UFI. See [Installation and recovery](install.en.md). End-to-end hardware acceptance is pending.
 
 ## Required environment
 

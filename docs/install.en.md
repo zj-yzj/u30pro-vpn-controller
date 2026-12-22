@@ -2,7 +2,9 @@
 
 [简体中文](install.md) · [Device preparation](setup.en.md) · [Project home](../README.en.md) · [Usage](usage.en.md) · [FAQ](faq.en.md)
 
-**v2.2.0-rc.2 supports fresh installations and upgrades from unmodified official v1.3.0 on rooted U30 Pro B23 devices.** Already on v1.3.0? Follow the [upgrade guide](upgrade.en.md) and leave your old module installed. Keep rc.1, other releases, custom builds and manual deployments in place.
+**v2.2.0 supports fresh installations and upgrades from unmodified official v1.3.0 on rooted U30 Pro B23 devices.** Already on v1.3.0? Follow the [upgrade guide](upgrade.en.md) and leave your old module installed. Leave other releases, custom builds and manual deployments in place.
+
+**Already on RC1 or RC2?** Keep your module and its matching plugin. Do not install v2.2.0 over either build. If you need to reimport the plugin on RC2, use the [RC2 plugin](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt).
 
 Fresh installation, upgrade, connectivity and removal on hardware remain unverified. Earlier personal deployments are historical evidence only. See [Testing](testing.en.md).
 
@@ -40,16 +42,16 @@ For manual ZIP installation, Magisk can replace same-ID staged content before th
 
 ## Files to download
 
-Use matching files from **Assets** on the [v2.2.0-rc.2 prerelease page](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2).
+Use matching files from **Assets** on the [v2.2.0 release page](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0).
 
 | File | Purpose |
 | --- | --- |
-| [`U30ProVPN-2.2.0-rc.2-Magisk.zip`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Magisk.zip) | Install through Magisk on the U30 Pro |
-| [`U30ProVPN-2.2.0-rc.2-Installer.apk`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Installer.apk) | Android entry on the U30 Pro, containing the same ZIP |
-| [`U30ProVPN.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) | Import into UFI. When upgrading, disable the old plugin and use this version |
-| [`SHA256SUMS`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS) | Checksums for the downloads |
+| [`U30ProVPN-2.2.0-Magisk.zip`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/U30ProVPN-2.2.0-Magisk.zip) | Install through Magisk on the U30 Pro |
+| [`U30ProVPN-2.2.0-Installer.apk`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/U30ProVPN-2.2.0-Installer.apk) | Android entry on the U30 Pro, containing the same ZIP |
+| [`U30ProVPN.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/U30ProVPN.txt) | Import into UFI. When upgrading, disable the old plugin and use this version |
+| [`SHA256SUMS`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/SHA256SUMS) | Checksums for the downloads |
 
-Download one installer, the plugin and `SHA256SUMS`. Compare both downloads against the checksum list using `Get-FileHash -Algorithm SHA256 -LiteralPath "downloaded-file"` in PowerShell. [`APK-CERTIFICATE.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/APK-CERTIFICATE.txt) and [`release-manifest.json`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/release-manifest.json) provide signer and build details. GitHub’s automatic **Source code** archives contain source files only.
+Download one installer, the plugin and `SHA256SUMS`. Compare both downloads against the checksum list using `Get-FileHash -Algorithm SHA256 -LiteralPath "downloaded-file"` in PowerShell. [`APK-CERTIFICATE.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/APK-CERTIFICATE.txt) and [`release-manifest.json`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/release-manifest.json) provide signer and build details. GitHub’s automatic **Source code** archives contain source files only.
 
 <a id="the-core-is-downloaded-online"></a>
 
@@ -84,7 +86,7 @@ The core must match the release pins regardless of the source. Keep enough space
 
 The two routes below describe fresh installations. For v1.3.0, use the [upgrade instructions](upgrade.en.md) to check your existing nodes without re-entering the subscription.
 
-1. Transfer `U30ProVPN-2.2.0-rc.2-Magisk.zip` to the **U30 Pro itself**.
+1. Transfer `U30ProVPN-2.2.0-Magisk.zip` to the **U30 Pro itself**.
 2. In Magisk, open **Modules**, install from local storage and select the ZIP.
 3. Wait for the core check to finish. When Magisk confirms staging, reboot.
 4. After startup, use the module card's **Action** to open “VPN 控制”. Allow initialization to finish if it is not ready yet.
@@ -94,7 +96,7 @@ The two routes below describe fresh installations. For v1.3.0, use the [upgrade 
 
 Install this APK on the **U30 Pro**, using your usual device-management method.
 
-1. Install `U30ProVPN-2.2.0-rc.2-Installer.apk` and open “U30 Pro VPN 安装”.
+1. Install `U30ProVPN-2.2.0-Installer.apk` and open “U30 Pro VPN 安装”.
 2. Tap **安装 / 升级** (Install / Upgrade) and approve its root request in Magisk.
 3. Wait for confirmed staging, then tap **现在重启** (Reboot now), or reboot later yourself.
 4. After reboot, reopen the installer and tap **打开控制** (Open control), or use the Magisk module's Action.
@@ -106,7 +108,7 @@ Install this APK on the **U30 Pro**, using your usual device-management method.
 With the U30 Pro selected as your ADB target, run from the download directory:
 
 ```sh
-adb install "U30ProVPN-2.2.0-rc.2-Installer.apk"
+adb install "U30ProVPN-2.2.0-Installer.apk"
 adb shell am start --user 0 -n com.codex.u30vpn.installer/.MainActivity
 ```
 
@@ -147,7 +149,7 @@ An [upgrade from v1.3.0](upgrade.en.md) keeps the subscription, cached nodes, se
 
 Magisk's disable setting controls later module startup; it need not stop a gateway already running. Disable VPN and check stock connectivity before disabling or removing the module.
 
-See [Testing](testing.en.md) for the scope of this release candidate and the status of device checks.
+See [Testing](testing.en.md) for the scope of this release and the status of device checks.
 
 </details>
 

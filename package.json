@@ -1,6 +1,6 @@
 {
   "name": "u30pro-vpn-controller",
-  "version": "2.2.0-rc.2",
+  "version": "2.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",

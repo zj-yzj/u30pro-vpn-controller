@@ -8,13 +8,12 @@ param(
     [Parameter(Mandatory)][string]$Keystore,
     [Parameter(Mandatory)][string]$KeystorePasswordFile,
     [Parameter(Mandatory)][string]$KeyAlias,
-    [string]$ReuseRC2ControlAPK,
     [string]$Node = 'node'
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'verify-paths.ps1')
 $root = Split-Path $PSScriptRoot -Parent
-$version = '2.2.0-rc.2'
+$version = '2.2.0'
 $coreSHA = 'bb9afbd48717f92d59e07da35fb694b83d40d6edb63eb9033c2ee4174137d195'
 $utf8 = [Text.UTF8Encoding]::new($false)
 function Checked([string]$Exe,[string[]]$Arguments) {
@@ -50,42 +49,7 @@ try {
 $nativeOut=Join-Path $work 'native'
 & (Join-Path $root 'native-manager/build.ps1') -JavaHome $JavaHome -AndroidJar $AndroidJar -BuildTools $BuildTools -OutputDir $nativeOut -Keystore $Keystore -KeystorePasswordFile $KeystorePasswordFile -KeyAlias $KeyAlias
 if (!$?) { throw 'Control APK build failed.' }
-# A metadata-only rebuild can keep the exact public RC2 controller. Never
-# substitute an arbitrary APK or silently use a different signing identity.
-$controller = Join-Path $nativeOut 'U30ProVPN.apk'
-if ($ReuseRC2ControlAPK) {
-    $pinnedAPK = 'fad88735e4d86f1ef1544207d1f6d91f3d7df1f420f00e0f1becbcc38fbcf316'
-    $controller = Join-Path $payload 'U30ProVPN.apk'
-    Copy-Item -LiteralPath $ReuseRC2ControlAPK -Destination $controller
-    if ($version -cne '2.2.0-rc.2' -or (Hash $controller) -cne $pinnedAPK) {
-        throw 'Only the original signed RC2 controller can be reused.'
-    }
-    $priorSignature = & (Join-Path $JavaHome 'bin/java') -jar (Join-Path $BuildTools 'lib/apksigner.jar') verify --print-certs $controller
-    if ($LASTEXITCODE -or (Get-SigningCertificateDigest $priorSignature) -cne (Get-SigningCertificateDigest @(Get-Content -LiteralPath (Join-Path $nativeOut 'signature-verification.txt')))) {
-        throw 'The reused controller must have the current signing identity.'
-    }
-    # Reject reuse if the manifest, resources or code changed. ZIP timestamps
-    # and signature blocks need not match the output of the fresh build.
-    $rebuilt = [IO.Compression.ZipFile]::OpenRead((Join-Path $nativeOut 'U30ProVPN.apk'))
-    $prior = [IO.Compression.ZipFile]::OpenRead($controller)
-    try {
-        foreach ($pkg in @($prior,$rebuilt)) {
-            $entries=@($pkg.Entries | Where-Object { $_.FullName -cnotmatch '^META-INF/' } | ForEach-Object FullName | Sort-Object)
-            if (($entries -join ',') -cne 'AndroidManifest.xml,classes.dex,resources.arsc') { throw 'Unexpected controller contents.' }
-        }
-        foreach ($item in $entries) {
-            $a=$prior.GetEntry($item).Open()
-            $b=$rebuilt.GetEntry($item).Open()
-            try {
-                if ((Get-FileHash -InputStream $a -Algorithm SHA256).Hash -cne (Get-FileHash -InputStream $b -Algorithm SHA256).Hash) {
-                    throw "Controller payload changed: $item"
-                }
-            } finally { $a.Dispose(); $b.Dispose() }
-        }
-    } finally { $prior.Dispose(); $rebuilt.Dispose() }
-} else {
-    Copy-Item -LiteralPath $controller -Destination $payload
-}
+Copy-Item -LiteralPath (Join-Path $nativeOut 'U30ProVPN.apk') -Destination $payload
 Checked $Node @((Join-Path $root 'web-manager/ui/assemble.mjs'),'--out',(Join-Path $work 'web-ui'))
 $uiBuild = Get-Content -LiteralPath (Join-Path $work 'web-ui/build-manifest.json') -Raw | ConvertFrom-Json
 if ($uiBuild.version -cne $version) { throw 'Web plugin version mismatch.' }

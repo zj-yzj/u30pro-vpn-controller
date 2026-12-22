@@ -10,7 +10,7 @@ import (
 )
 
 const BasePath = "/data/adb/u30pro-vpn"
-const Version = "2.2.0-rc.2"
+const Version = "2.2.0"
 const MaxEnvelope = 24576
 const envelopeLabel = "u30pro-vpn-web-v1"
 

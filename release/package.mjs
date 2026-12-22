@@ -3,7 +3,7 @@ import {readdir,readFile,lstat,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-export const version='2.2.0-rc.2';
+export const version='2.2.0';
 export const moduleId='codex_u30pro_vpn';
 export const ruleNames=['cn-domain.mrs','cn-ip.mrs','private-domain.mrs'];
 export const licenseNames=['PROJECT-LICENSE','THIRD_PARTY_NOTICES.md','APACHE-2.0.txt','FORGE-LICENSE.txt',

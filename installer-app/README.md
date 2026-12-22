@@ -1,6 +1,6 @@
 # U30 Pro Android installer
 
-**v2.2.0-rc.2 supports fresh installations and upgrades from the official v1.3.0 release on rooted MU5358 / B23.** Read [Installation and recovery](../docs/install.en.md) first. Other versions, including the previous release candidate, are unsupported.
+**v2.2.0 supports fresh installations and upgrades from the official v1.3.0 release on rooted MU5358 / B23.** Read [Installation and recovery](../docs/install.en.md) first. Upgrades from RC1, RC2 and other versions are unsupported. Keep those modules and their matching plugins in place.
 
 To upgrade, turn off VPN, wait for any tasks to finish and keep the installed module and control app in place. Install this APK over the old installer, open it and tap **安装 / 升级**. Once the module is staged, leave the settings unchanged, keep VPN off and reboot. Confirm the controller version and subscription, then import the matching UFI plugin before enabling VPN.
 
@@ -39,11 +39,11 @@ variables:
 ./installer-app/build.ps1 -JavaHome $env:JAVA_HOME -AndroidJar /path/android.jar -BuildTools /path/build-tools -ModuleZip /path/U30ProVPN.zip -OutputDir /absolute/external/apk-output
 ```
 
-The module must contain one root `module.prop` with version `2.2.0-rc.2`.
+The module must contain one root `module.prop` with version `2.2.0`.
 The builder generates `BuildConfig` with that version and the exact copied ZIP
 size/hash, runs host tests, and writes `U30ProVPNInstaller-unsigned.apk` and
 `build-manifest.json`. Android source minSdk is 26, targetSdk is 35 and the
-versionCode is 220002. Only build-time Java constants can select the embedded ZIP.
+versionCode is 220003. Only build-time Java constants can select the embedded ZIP.
 
 To sign the APK, pass all of `-Keystore`, `-KeystorePasswordFile`, `-KeyAlias`.
 The script never searches for or creates an identity. Signed output is
@@ -52,7 +52,7 @@ signature verification and certificate fingerprints. The build manifest hashes
 the final signed bytes and records the embedded module's identity. Release
 licenses and notices travel inside the embedded module ZIP.
 
-Hardware installation, upgrade, networking and removal remain unverified for this candidate. Host tests check file preservation on asset corruption/truncation/size
+Hardware installation, upgrade, networking and removal remain unverified for this release. Host tests check file preservation on asset corruption/truncation/size
 overflow, upgrade metadata, legacy stage handling, fixed error messages,
 argument quoting, Magisk version/CLI validation, stage-result rules,
 repeat/timeout state safety, a real subprocess output flood and deadline. See

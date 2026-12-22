@@ -2,9 +2,9 @@
 
 这是项目自己的 VPN 面板，使用 Shadow DOM 隔离样式。它兼容设备上**已经安装并启用 root 管理功能的 UFI-TOOLS 环境**，依赖该环境提供的已认证 `runShellWithRoot` 方法，以及另行安装的 `/data/adb/u30pro-vpn/webctl`。本目录不包含 UFI-TOOLS 本体、其登录页面或 requests.js / crypto.js，也不会安装或取得设备 root。
 
-`v2.2.0-rc.2` 预发布版支持全新安装和[从官方 v1.3.0 升级](../../docs/upgrade.md)。升级后停用旧插件，导入与模块匹配的新版插件。实机验收尚未完成，详见[测试记录](../../docs/testing.md)。
+`v2.2.0` 正式版支持全新安装和[从官方 v1.3.0 升级](../../docs/upgrade.md)。升级后停用旧插件，导入与模块匹配的新版插件。实机验收尚未完成，详见[测试记录](../../docs/testing.md)。
 
-已安装 RC2 模块的用户只需在 UFI 停用旧插件、导入更新的 `U30ProVPN.txt` 并刷新页面。页面角标显示插件构建版本，不能用它判断设备后端版本。请勿直接改写 Magisk 模块目录中的文件。
+**已安装 RC1 或 RC2？** 保留现有模块和同版插件，不要覆盖安装 v2.2.0。已装 RC2 的用户如需重新导入，请用 [RC2 专用插件](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt)。 页面角标显示插件构建版本，不能用它判断设备后端版本。请勿直接改写 Magisk 模块目录中的文件。
 
 ## 构建与离线预览
 

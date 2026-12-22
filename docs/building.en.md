@@ -7,7 +7,7 @@ Install Node.js 18 or newer, npm, Go 1.27 or a compatible toolchain, and JDK 17.
 Android builds also require Android Platform 35 and Build Tools 35.
 SDKs and signing identities are supplied by the person building the project.
 
-For installation, use the [v2.2.0-rc.2 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2)
+For installation, use the [v2.2.0 release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0)
 and the [installation](install.en.md) or [v1.3.0 upgrade](upgrade.en.md) guide. A locally signed build cannot update an app signed with another key. Hardware acceptance for this build is pending.
 
 ## Build both release entries
@@ -33,10 +33,10 @@ release signer explicitly. Keep a dedicated
 release identity separate from the development device, reuse it for subsequent
 releases and back it up privately. Store keys and password files outside the checkout.
 
-For the RC2 label correction only, `-ReuseRC2ControlAPK` takes the original signed RC2 control APK extracted from the official module. The build compares its pinned SHA-256 and signer and verifies that its manifest, DEX and resources match a fresh build. Omit this option for a normal build. The plugin badge and preview derive their version from `package.json`. The release build checks that version against both Android apps, all three Go binaries and the module.
+The plugin badge and preview derive their version from `package.json`. The release build checks that version against both Android apps, all three Go binaries and the module.
 
-Upload only `U30ProVPN-2.2.0-rc.2-Magisk.zip`,
-`U30ProVPN-2.2.0-rc.2-Installer.apk`, `U30ProVPN.txt`, `APK-CERTIFICATE.txt`,
+Upload only `U30ProVPN-2.2.0-Magisk.zip`,
+`U30ProVPN-2.2.0-Installer.apk`, `U30ProVPN.txt`, `APK-CERTIFICATE.txt`,
 `release-manifest.json` and `SHA256SUMS`. The output `work/` directory contains
 intermediate files and is not an asset. For the standalone installer build with
 `-ModuleZip`, parameters and host tests, see [installer documentation](../installer-app/README.md).

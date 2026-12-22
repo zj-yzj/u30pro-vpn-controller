@@ -1,8 +1,8 @@
 # U30 Pro native VPN controller
 
-The v2.2.0-rc.2 prerelease (version code 14) provides the Java touchscreen companion to the on-device manager. It targets the U30 Pro's physically circular 240 × 240 panel. Interactive controls fit inside a centered 164 × 164 pixel safe area.
+Version 2.2.0 (version code 15) provides the Java touchscreen companion to the on-device manager. It targets the U30 Pro's physically circular 240 × 240 panel. Interactive controls fit inside a centered 164 × 164 pixel safe area.
 
-This directory contains the everyday control app and its standalone build. The separate [Android installer](../installer-app/README.md) and Magisk ZIP provide installation for the fixed device profile. Prepare root and Magisk first, then follow [Installation and recovery](../docs/install.en.md) ([中文](../docs/install.md)). This candidate supports fresh installations and [upgrades from official v1.3.0](../docs/upgrade.en.md) only. Hardware acceptance is pending.
+This directory contains the everyday control app and its standalone build. The separate [Android installer](../installer-app/README.md) and Magisk ZIP provide installation for the fixed device profile. Prepare root and Magisk first, then follow [Installation and recovery](../docs/install.en.md) ([中文](../docs/install.md)). This release supports fresh installations and [upgrades from official v1.3.0](../docs/upgrade.en.md) only. Hardware acceptance is pending.
 
 Use Magisk's module Action or the installer's Open control button after reboot. First installation has an empty node list and VPN off. Enter your own URL through the existing UFI plugin before enabling; the circular Subscription page updates an already saved URL. The optional overlay needs separate user consent.
 

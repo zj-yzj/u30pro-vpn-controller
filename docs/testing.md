@@ -2,9 +2,9 @@
 
 [English](testing.en.md) · [项目首页](../README.md) · [构建说明](building.md)
 
-## v2.2.0-rc.2 候选版
+## v2.2.0 正式版
 
-**验证止于主机与模拟安装。** 尚未用这份候选包在 B23 设备上完成全新安装、从 v1.3.0 升级、重启、真实联网、断电恢复或卸载。以前版本的自用记录仅作参考。
+**验证止于主机与模拟安装。** 尚未用这份安装包在 B23 设备上完成全新安装、从 v1.3.0 升级、重启、真实联网、断电恢复或卸载。以前版本的自用记录仅作参考。
 
 | 检查 | 结果 |
 | --- | --- |
@@ -24,7 +24,7 @@
 按[构建说明](building.md)生成发行包并运行校验。先准备[官方 v1.3.0 的 Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v1.3.0/U30ProVPN-1.3.0-Magisk.zip)和[官方核心原始压缩包](install.md#mihomo-核心)，分别将 `$v130Zip`、`$officialCoreGzip` 设为对应的本地文件路径。`$releaseOut` 为新版构建输出目录。请从仓库根目录运行，核对两个测试都执行了，跳过不计为通过。
 
 ~~~powershell
-$env:U30PRO_TEST_MODULE_ZIP = (Resolve-Path "$releaseOut/U30ProVPN-2.2.0-rc.2-Magisk.zip").Path
+$env:U30PRO_TEST_MODULE_ZIP = (Resolve-Path "$releaseOut/U30ProVPN-2.2.0-Magisk.zip").Path
 $env:U30PRO_TEST_OFFLINE_CORE = (Resolve-Path $officialCoreGzip).Path
 $env:U30PRO_TEST_V130_ZIP = (Resolve-Path $v130Zip).Path
 go -C web-manager test ./internal/installer -run '^Test(ReleaseModuleZIP|ReleaseUpgradeV130)$' -count=1 -v

@@ -1,14 +1,16 @@
 # Upgrade from v1.3.0 and keep your subscription
 
-[简体中文](upgrade.md) · [Home](../README.en.md) · [Download v2.2.0-rc.2](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) · [Fresh install](install.en.md)
+[简体中文](upgrade.md) · [Home](../README.en.md) · [Download v2.2.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0) · [Fresh install](install.en.md)
 
-**Leave the old module and subscription in place.** This path requires a working, unmodified [official v1.3.0 installation](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) on a [supported U30 Pro B23](install.en.md#before-installation). Keep rc.1, other releases, custom builds, manual deployments and incomplete installations as they are.
+**Leave the old module and subscription in place.** This path requires a working, unmodified [official v1.3.0 installation](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) on a [supported U30 Pro B23](install.en.md#before-installation). Leave other releases, custom builds, manual deployments and incomplete installations in place.
 
-This prerelease has only had [host simulations](testing.en.md). If the hotspot is your only connection, consider waiting for hardware validation. Clients may connect directly while VPN is off. Pause any work that requires VPN, keep power and management access available, and keep a private copy of the original subscription URL.
+**Already on RC1 or RC2?** Keep your module and its matching plugin. Do not install v2.2.0 over either build. If you need to reimport the plugin on RC2, use the [RC2 plugin](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt).
+
+This release has only had [host simulations](testing.en.md). If the hotspot is your only connection, consider waiting for hardware validation. Clients may connect directly while VPN is off. Pause any work that requires VPN, keep power and management access available, and keep a private copy of the original subscription URL.
 
 ## Prepare
 
-1. Choose **one** [installer APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Installer.apk) or [Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Magisk.zip). Also download the matching [UFI plugin](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) and [SHA256SUMS](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS). [Verify the downloads](install.en.md#files-to-download). The upgrade verifies and reuses the existing Mihomo core.
+1. Choose **one** [installer APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/U30ProVPN-2.2.0-Installer.apk) or [Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/U30ProVPN-2.2.0-Magisk.zip). Also download the matching [UFI plugin](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/U30ProVPN.txt) and [SHA256SUMS](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/SHA256SUMS). [Verify the downloads](install.en.md#files-to-download). The upgrade verifies and reuses the existing Mihomo core.
 2. **Switch VPN off before installing either the APK or the ZIP.** Tap “关闭 VPN” (Disable VPN) in v1.3.0. Wait until VPN is off and any subscription updates, node changes and latency checks have finished. Exiting the app leaves VPN running. In Magisk, check that the module is enabled with no pending reboot, update or removal.
 3. Close the old plugin page. Leave the old controls alone until after the reboot. Keep the old module, controller and app data installed.
 

@@ -4,7 +4,7 @@
 
 **If your B23 device already has working Magisk root and UFI, start at [Before installation](install.en.md#before-installation).** Otherwise, check the model and firmware. Before any firmware work, verify your own partition backups and make sure you have a recovery method.
 
-`v2.2.0-rc.2` is a prerelease for **MU5358 / `U30ProV1.0.0B23` / Android API 35**. This guide covers fresh installations. For official v1.3.0, use the [upgrade guide](upgrade.en.md). Neither installer obtains root. A fresh installation and connectivity on hardware remain unverified for this build. See [Testing](testing.en.md).
+`v2.2.0` targets **MU5358 / `U30ProV1.0.0B23` / Android API 35**. This guide covers fresh installations. For official v1.3.0, use the [upgrade guide](upgrade.en.md). Neither installer obtains root. A fresh installation and connectivity on hardware remain unverified for this build. See [Testing](testing.en.md).
 
 The first three items below are historical resources. If Magisk and UFI are working, skip to the last two rows.
 
@@ -13,7 +13,7 @@ The first three items below are historical resources. If Magisk and UFI are work
 | Backup support package | [Pinned reader, two-pass checker and guide](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-backup-tools-20261019/U30Pro-B23-Backup-Tools-20261019.zip) |
 | B23 root kit | [Flashing tools, download-mode driver and matching Magisk](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-rootkit-archive-20261019/U30Pro-B23-RootKit-Archive-20261019.zip) |
 | UFI installation materials | [Full UFI, ADB tools and manual](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/U30Pro-UFI-Tools-Archive-20261019.zip) |
-| VPN installation files | Choose the module ZIP or installer APK from the [v2.2.0-rc.2 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2), plus `U30ProVPN.txt` and `SHA256SUMS` |
+| VPN installation files | Choose the module ZIP or installer APK from the [v2.2.0 release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0), plus `U30ProVPN.txt` and `SHA256SUMS` |
 | Optional preloaded core | [Official Mihomo v1.19.32 gzip](https://github.com/MetaCubeX/mihomo/releases/download/v1.19.32/mihomo-android-arm64-v8-v1.19.32.gz), about 21.9 MB. Skip if the device can download it. |
 
 Have a USB data cable, working network and your own subscription ready. The historical tools also use a Windows computer. Subscriptions need connectivity even when the core is preloaded.
@@ -27,7 +27,7 @@ Have a USB data cable, working network and your own subscription ready. The hist
 | B23, not yet rooted | Read step 2 and the B23 rooting record first; prepare matching tools, your own device backups and a recovery method |
 | B24, U30 Pro AI, MU5353 or another firmware/model | The current installer rejects these; do not continue with the B23 installation steps |
 | Unmodified official v1.3.0 | [Upgrade and keep your subscription](upgrade.en.md). Do not uninstall first. |
-| rc.1, other versions or private deployments | Upgrades are unsupported. Leave your existing installation in place. |
+| RC1, RC2, other versions or private deployments | Keep your current module and matching plugin. Do not install over them. RC2 users can get the [RC2 plugin](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt). |
 
 Record the full model, hardware version and firmware version from the stock screen or management page. `MU5358` is only the model name; devices with the same model can still differ in boot partitions, firmware and rooting method.
 
@@ -68,7 +68,7 @@ The [B23 rooting record](root-b23.en.md) describes earlier device preparation, i
 
 Before a first flash, complete the [two-read critical-partition backup and conditional recovery preparation](backup-b23.en.md). Download the support package in advance. Backup uses download mode and does not require root or ADB first; the original one-click root script does not back up for you. This prepares limited recovery of your device's critical partitions, not complete stock firmware or a guaranteed unbrick route.
 
-If you need the same kit, download the [third-party B23 toolkit archive ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-rootkit-archive-20261019/U30Pro-B23-RootKit-Archive-20261019.zip) ([separate archive Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/b23-rootkit-archive-20261019)). This historical mirror is separate from the VPN controller's v2.2.0-rc.2 installation packages. Skip it if root already works; do not reflash to install the VPN.
+If you need the same kit, download the [third-party B23 toolkit archive ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-rootkit-archive-20261019/U30Pro-B23-RootKit-Archive-20261019.zip) ([separate archive Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/b23-rootkit-archive-20261019)). This historical mirror is separate from the VPN controller's v2.2.0 installation packages. Skip it if root already works; do not reflash to install the VPN.
 
 Read the root record before proceeding. This third-party package includes a script that attempts at every boot to enable wireless ADB on TCP `5555`, relax authentication and disable update components. Its automatic script has no backup step. The archive preserves the supplied tool bytes, and no fresh flash test was performed. Apart from the supplied Magisk APK whose official file identity has been confirmed, other components' original authors and redistribution licenses remain unconfirmed. The project's MIT license does not cover the toolkit. A first flash still requires your own stock backups and a matching recovery method; the archive provides no complete recovery guarantee.
 
@@ -155,14 +155,14 @@ Opening the UFI page confirms only that the web service is reachable. A working 
 
 The VPN controller's installation packages provide this project's plugin, retain UFI's author attribution and do not embed a UFI installer or rooting tools. The UFI installation materials and B23 toolkit are provided as separate third-party historical archives.
 
-## 4. Install the v2.2.0-rc.2 candidate
+## 4. Install v2.2.0
 
-Check the [installation requirements](install.en.md#before-installation). Download `U30ProVPN.txt`, `SHA256SUMS` and one installer from the [v2.2.0-rc.2 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2). Verify the checksums before installation.
+Check the [installation requirements](install.en.md#before-installation). Download `U30ProVPN.txt`, `SHA256SUMS` and one installer from the [v2.2.0 release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0). Verify the checksums before installation.
 
 | Route | What to do |
 | --- | --- |
-| Magisk ZIP | Download `U30ProVPN-2.2.0-rc.2-Magisk.zip`, transfer it to the U30 Pro, and select it in Magisk under Modules → Install from storage |
-| Android APK | Install `U30ProVPN-2.2.0-rc.2-Installer.apk` on the U30 Pro, open “U30 Pro VPN 安装,” tap “安装 / 升级” (Install / Upgrade) and grant root |
+| Magisk ZIP | Download `U30ProVPN-2.2.0-Magisk.zip`, transfer it to the U30 Pro, and select it in Magisk under Modules → Install from storage |
+| Android APK | Install `U30ProVPN-2.2.0-Installer.apk` on the U30 Pro, open “U30 Pro VPN 安装,” tap “安装 / 升级” (Install / Upgrade) and grant root |
 
 Before manually selecting the ZIP, confirm that Magisk has no installed or pending-reboot module with the same ID: both `/data/adb/modules/codex_u30pro_vpn` and `/data/adb/modules_update/codex_u30pro_vpn` must be absent. Preserve uncertain directories and review them first. Magisk can replace same-ID staged content before this project's checks run; see [Before installation](install.en.md#before-installation). Do not run both installation routes at the same time.
 

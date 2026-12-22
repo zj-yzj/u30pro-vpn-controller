@@ -1,6 +1,6 @@
 # U30 Pro VPN 管理后端
 
-`v2.2.0-rc.2` 预发布版支持已 root 的 MU5358 / B23 / API 35 全新安装和[从官方 v1.3.0 升级](../docs/upgrade.md)。设备需已有可用的 Magisk 和 UFI。先读[安装与恢复](../docs/install.md)。实机验收尚未完成。
+`v2.2.0` 正式版支持已 root 的 MU5358 / B23 / API 35 全新安装和[从官方 v1.3.0 升级](../docs/upgrade.md)。设备需已有可用的 Magisk 和 UFI。先读[安装与恢复](../docs/install.md)。实机验收尚未完成。
 
 ## 程序与接口
 

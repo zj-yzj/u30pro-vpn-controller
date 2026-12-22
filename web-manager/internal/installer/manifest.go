@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-const Version = "2.2.0-rc.2"
+const Version = "2.2.0"
 const ModuleID = "codex_u30pro_vpn"
 const Base = "/data/adb/u30pro-vpn"
 const stageRoot = "/data/adb/.u30pro-vpn-install-" + Version

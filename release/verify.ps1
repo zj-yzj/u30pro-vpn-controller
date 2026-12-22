@@ -15,7 +15,7 @@ function EntryBytes($Entry) {
 }
 $assetsRoot=(Resolve-Path -LiteralPath $Assets).Path
 $report=Get-Content -LiteralPath (Join-Path $assetsRoot 'release-manifest.json') -Raw | ConvertFrom-Json
-$version='2.2.0-rc.2'
+$version='2.2.0'
 if ($report.sourceDirty -or $report.version -cne $version -or $report.core.bundled -or
     $report.freshInstallOnly -ne $false -or $report.upgradeFrom.Count -ne 1 -or $report.upgradeFrom[0] -cne '1.3.0' -or
     $report.upgradeRequiresStoppedVPN -ne $true -or $report.upgradeSourceManifestSHA256 -cne '0769e6e6f4a14814766523471db872a395502f0fdaa3ef8c6ca38163ac7b46fb' -or
@@ -77,11 +77,11 @@ try {
     $pluginText=[Text.Encoding]::UTF8.GetString($plugin)
     $badges=[regex]::Matches($pluginText,'<span class="ver-badge">([^<]*)</span>')
     if ($badges.Count -ne 1 -or $badges[0].Groups[1].Value -cne $report.webPluginBadge -or
-        $report.webPluginBadge -cne 'v2.2 RC2' -or $pluginText.Contains('@@PLUGIN_BADGE@@')) { throw 'Web plugin badge does not match RC2.' }
+        $report.webPluginBadge -cne 'v2.2' -or $pluginText.Contains('@@PLUGIN_BADGE@@')) { throw 'Web plugin badge does not match the release.' }
     if ((Digest (EntryBytes ($zip.GetEntry('payload/U30ProVPN.apk')))) -cne $report.controlApkSHA256) { throw 'Control APK digest mismatch.' }
     $moduleProps=[Text.Encoding]::UTF8.GetString((EntryBytes ($zip.GetEntry('module.prop')))) -split '\r?\n'
     if ((@($moduleProps -cmatch '^version=') -join ',') -cne ('version='+$version) -or
-        (@($moduleProps -cmatch '^versionCode=') -join ',') -cne 'versionCode=220002') { throw 'Magisk module version mismatch.' }
+        (@($moduleProps -cmatch '^versionCode=') -join ',') -cne 'versionCode=220003') { throw 'Magisk module version mismatch.' }
     $supervisor=[Text.Encoding]::UTF8.GetString((EntryBytes ($zip.GetEntry('payload/vpn-service.sh'))))
     $template=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../gateway/reference/vpn-service.sh.in')).Replace([string][char]13,'')
     $expectedSupervisor=$template.Replace('@@MIHOMO_SHA256@@',$report.core.sha256)

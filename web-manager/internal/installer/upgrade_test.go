@@ -225,7 +225,7 @@ func TestReleaseUpgradeV130(t *testing.T) {
 	x := newUpgrade(t, true)
 	x.stage(t)
 	x.finish(t)
-	t.Log("v1.3.0 and candidate archives: verified offline upgrade, global selection, subscription, key, backup, second boot and uninstall")
+	t.Log("v1.3.0 and release archives: verified offline upgrade, global selection, subscription, key, backup, second boot and uninstall")
 }
 
 type interruptedPublish struct {

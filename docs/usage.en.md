@@ -2,15 +2,15 @@
 
 [中文](usage.md) · [Home](../README.en.md) · [Installation and recovery](install.en.md) · [FAQ](faq.en.md)
 
-**v2.2.0-rc.2 is a prerelease.** Fresh installations start with VPN off and no subscription or nodes. After [upgrading from official v1.3.0](upgrade.en.md), replace the old plugin, check your saved subscription, node selection and Global mode, then enable VPN manually. Hardware acceptance is pending. See [Testing](testing.en.md). The controls are in Chinese.
+This guide covers **v2.2.0**. Fresh installations start with VPN off and no subscription or nodes. After [upgrading from official v1.3.0](upgrade.en.md), replace the old plugin, check your saved subscription, node selection and Global mode, then enable VPN manually. Hardware acceptance is pending. See [Testing](testing.en.md). The controls are in Chinese.
 
 ## Before using a device
 
 [Wi-Fi setup](#external-wi-fi) · [Routing examples](#rule-and-global-modes) · [Latency tests](#node-selection-and-manual-measurements) · [Subscriptions](#subscriptions)
 
-The round-screen drawings are illustrations. UFI screenshots use the plugin's offline preview with fictional data. Verify the file against the [RC2 checksums](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS).
+The round-screen drawings are illustrations. UFI screenshots use the plugin's offline preview with fictional data. Verify the file against the [v2.2.0 checksums](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0/SHA256SUMS).
 
-**Already running the RC2 module?** For the corrected header, disable the old UFI plugin, import the updated [U30ProVPN.txt](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) and reload the page. The badge shows the plugin version, **v2.2 RC2**. Leave the installed module and APK in place. This does not change the bridge binary or the subscription on your device.
+**Already on RC1 or RC2?** Keep your module and its matching plugin. Do not install v2.2.0 over either build. If you need to reimport the plugin on RC2, use the [RC2 plugin](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt).
 
 1. On a trusted connection to the U30 Pro, sign in to [UFI](http://192.168.0.1:2333/). Use “插件功能 → 添加插件(.txt文件) → 提交” (Plugins → Add .txt plugin → Submit) to import `U30ProVPN.txt` from the same release.
 2. On a fresh installation, open “订阅” (Subscription), enter your own HTTPS URL, tap “保存并更新” (Save and update) and wait for nodes to appear.

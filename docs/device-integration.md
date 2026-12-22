@@ -2,7 +2,7 @@
 
 [English](device-integration.en.md) · [返回首页](../README.md)
 
-`v2.2.0-rc.2` 面向已有 Magisk 和 UFI 的 U30 Pro B23，支持全新安装和[从官方 v1.3.0 升级](upgrade.md)。日常安装请看[安装与恢复](install.md)。本候选版尚未完成实机全链路验证。
+`v2.2.0` 面向已有 Magisk 和 UFI 的 U30 Pro B23，支持全新安装和[从官方 v1.3.0 升级](upgrade.md)。日常安装请看[安装与恢复](install.md)。本版尚未完成实机全链路验证。
 
 ## 已有运行环境
 
