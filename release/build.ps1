@@ -8,6 +8,7 @@ param(
     [Parameter(Mandatory)][string]$Keystore,
     [Parameter(Mandatory)][string]$KeystorePasswordFile,
     [Parameter(Mandatory)][string]$KeyAlias,
+    [string]$ReuseRC2ControlAPK,
     [string]$Node = 'node'
 )
 $ErrorActionPreference = 'Stop'
@@ -28,6 +29,7 @@ if ($out.TrimEnd('\','/') -eq $root -or $out.StartsWith($root + [IO.Path]::Direc
 }
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 if (Get-ChildItem -LiteralPath $out -Force | Select-Object -First 1) { throw 'OutputDir must be empty; use a fresh destination.' }
+Checked $Node @('--test',(Join-Path $PSScriptRoot 'version.test.mjs'))
 $work = Join-Path $out 'work'
 $stage = Join-Path $work 'module'
 $payload = Join-Path $stage 'payload'
@@ -48,8 +50,45 @@ try {
 $nativeOut=Join-Path $work 'native'
 & (Join-Path $root 'native-manager/build.ps1') -JavaHome $JavaHome -AndroidJar $AndroidJar -BuildTools $BuildTools -OutputDir $nativeOut -Keystore $Keystore -KeystorePasswordFile $KeystorePasswordFile -KeyAlias $KeyAlias
 if (!$?) { throw 'Control APK build failed.' }
-Copy-Item -LiteralPath (Join-Path $nativeOut 'U30ProVPN.apk') -Destination $payload
+# A metadata-only rebuild can keep the exact public RC2 controller. Never
+# substitute an arbitrary APK or silently use a different signing identity.
+$controller = Join-Path $nativeOut 'U30ProVPN.apk'
+if ($ReuseRC2ControlAPK) {
+    $pinnedAPK = 'fad88735e4d86f1ef1544207d1f6d91f3d7df1f420f00e0f1becbcc38fbcf316'
+    $controller = Join-Path $payload 'U30ProVPN.apk'
+    Copy-Item -LiteralPath $ReuseRC2ControlAPK -Destination $controller
+    if ($version -cne '2.2.0-rc.2' -or (Hash $controller) -cne $pinnedAPK) {
+        throw 'Only the original signed RC2 controller can be reused.'
+    }
+    $priorSignature = & (Join-Path $JavaHome 'bin/java') -jar (Join-Path $BuildTools 'lib/apksigner.jar') verify --print-certs $controller
+    if ($LASTEXITCODE -or (Get-SigningCertificateDigest $priorSignature) -cne (Get-SigningCertificateDigest @(Get-Content -LiteralPath (Join-Path $nativeOut 'signature-verification.txt')))) {
+        throw 'The reused controller must have the current signing identity.'
+    }
+    # Reject reuse if the manifest, resources or code changed. ZIP timestamps
+    # and signature blocks need not match the output of the fresh build.
+    $rebuilt = [IO.Compression.ZipFile]::OpenRead((Join-Path $nativeOut 'U30ProVPN.apk'))
+    $prior = [IO.Compression.ZipFile]::OpenRead($controller)
+    try {
+        foreach ($pkg in @($prior,$rebuilt)) {
+            $entries=@($pkg.Entries | Where-Object { $_.FullName -cnotmatch '^META-INF/' } | ForEach-Object FullName | Sort-Object)
+            if (($entries -join ',') -cne 'AndroidManifest.xml,classes.dex,resources.arsc') { throw 'Unexpected controller contents.' }
+        }
+        foreach ($item in $entries) {
+            $a=$prior.GetEntry($item).Open()
+            $b=$rebuilt.GetEntry($item).Open()
+            try {
+                if ((Get-FileHash -InputStream $a -Algorithm SHA256).Hash -cne (Get-FileHash -InputStream $b -Algorithm SHA256).Hash) {
+                    throw "Controller payload changed: $item"
+                }
+            } finally { $a.Dispose(); $b.Dispose() }
+        }
+    } finally { $prior.Dispose(); $rebuilt.Dispose() }
+} else {
+    Copy-Item -LiteralPath $controller -Destination $payload
+}
 Checked $Node @((Join-Path $root 'web-manager/ui/assemble.mjs'),'--out',(Join-Path $work 'web-ui'))
+$uiBuild = Get-Content -LiteralPath (Join-Path $work 'web-ui/build-manifest.json') -Raw | ConvertFrom-Json
+if ($uiBuild.version -cne $version) { throw 'Web plugin version mismatch.' }
 Copy-Item -LiteralPath (Join-Path $work 'web-ui/U30ProVPN.txt') -Destination $payload
 foreach ($name in 'config-rule.yaml','config-global.yaml') {
     Copy-Item -LiteralPath (Join-Path $root "web-manager/device/$name") -Destination $payload
@@ -102,6 +141,8 @@ $report=[ordered]@{
     schema=1;version=$version;sourceRepository='https://github.com/zj-yzj/u30pro-vpn-controller';sourceCommit=$commit.Trim();sourceDirty=$dirty
     moduleId='codex_u30pro_vpn';magiskMinimum=28100
     signingCertificateSHA256=$nativeCert
+    webPluginBadge=$uiBuild.badge
+    controlApkSHA256=(Hash (Join-Path $payload 'U30ProVPN.apk'))
     profile=[ordered]@{model='MU5358';device='MU5358';firmware='U30ProV1.0.0B23';abi='arm64-v8a';api=35;selinux='Permissive'}
     initialState='VPN OFF; empty on fresh install, global mode and saved nodes on upgrade';freshInstallOnly=$false
     upgradeFrom=@('1.3.0');upgradeRequiresStoppedVPN=$true

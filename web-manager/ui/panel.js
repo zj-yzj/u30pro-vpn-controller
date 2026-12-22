@@ -4,7 +4,7 @@ function mountVPNPanel({logic,bridge,css,hostDocument=document}) {
   host.id='u30pro-vpn-panel';
   const root=host.attachShadow({mode:'open'});
   root.innerHTML=`<style>${css}</style><article class="panel" aria-label="U30 Pro VPN 管理">
-    <header class="header"><div class="brand"><span class="device-icon" aria-hidden="true">${icon('router',25)}</span><div><h2>U30 Pro VPN <span class="ver-badge">v2.2 RC1</span></h2><p class="subtitle">随身 Wi-Fi 与 USB-C 加密网关</p></div></div><button class="refresh" type="button" aria-label="刷新 VPN 状态">${icon('refresh',16)}<span>刷新</span></button></header>
+    <header class="header"><div class="brand"><span class="device-icon" aria-hidden="true">${icon('router',25)}</span><div><h2>U30 Pro VPN <span class="ver-badge">@@PLUGIN_BADGE@@</span></h2><p class="subtitle">随身 Wi-Fi 与 USB-C 加密网关</p></div></div><button class="refresh" type="button" aria-label="刷新 VPN 状态">${icon('refresh',16)}<span>刷新</span></button></header>
     <div class="device-bar" hidden>
       <div class="device-pills">
         <span class="pill usb-pill"><span class="pill-dot"></span><span class="usb-text">USB 检测中</span></span>

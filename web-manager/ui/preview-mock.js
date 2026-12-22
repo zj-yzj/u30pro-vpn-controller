@@ -1,7 +1,7 @@
-function createVPNPreviewTransport(forge) {
+function createVPNPreviewTransport(forge,version) {
   'use strict';
   const keys=forge.pki.rsa.generateKeyPair({bits:2048,e:0x10001});
-  const state={ok:true,version:'2.2.0-rc.2',installed:true,desiredEnabled:true,running:true,state:'running',routingMode:'rule',activeMode:'rule',globalTarget:'VPN',degradedReason:'',healthCheckedAt:'',selectedId:'n-2222222222222222',activeId:'n-2222222222222222',nodes:[
+  const state={ok:true,version,installed:true,desiredEnabled:true,running:true,state:'running',routingMode:'rule',activeMode:'rule',globalTarget:'VPN',degradedReason:'',healthCheckedAt:'',selectedId:'n-2222222222222222',activeId:'n-2222222222222222',nodes:[
     {id:'n-1111111111111111',name:'香港 · 轻量 01',type:'hysteria2',delay:39,alive:true},
     {id:'n-2222222222222222',name:'日本 · 东京 02',type:'vless',delay:58,alive:true},
     {id:'n-3333333333333333',name:'新加坡 · 标准 01',type:'hysteria2',delay:82,alive:true},

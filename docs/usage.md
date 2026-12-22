@@ -10,7 +10,9 @@
 
 [外接 Wi-Fi 配网](#外接-wi-fi) · [路由模式对照](#规则分流和全局代理) · [手动测速](#节点选择与手动测速) · [订阅管理](#订阅管理)
 
-圆屏为示意图，网页截图来自插件离线预览，数据均为模拟。RC2 网页插件的页眉仍显示“v2.2 RC1”，请用 [RC2 校验清单](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS) 核对文件。
+圆屏为示意图，网页截图来自插件离线预览，数据均为模拟。请用 [RC2 校验清单](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS) 核对文件。
+
+**已经安装 RC2 模块？** 停用旧 UFI 插件，导入本次更新的 [U30ProVPN.txt](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) 并刷新页面，页眉会显示 **v2.2 RC2**。角标代表插件版本。无需重装 APK 或重刷同版模块，也不需要重新填写订阅。此操作不会更新设备上的桥接程序。
 
 1. 连接 U30 Pro，在可信环境登录 [UFI](http://192.168.0.1:2333/)。在“插件功能 → 添加插件(.txt文件) → 提交”导入同一版本的 `U30ProVPN.txt`。
 2. 全新安装时，在“订阅”页填入自己的 HTTPS 链接，点“保存并更新”。等节点出现后再选节点。

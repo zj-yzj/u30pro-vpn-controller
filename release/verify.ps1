@@ -74,6 +74,14 @@ try {
     if ((Digest $embedded) -ne (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()) { throw 'Installer APK embeds a different ZIP.' }
     $plugin=EntryBytes ($zip.GetEntry('payload/U30ProVPN.txt'))
     if ((Digest $plugin) -ne (Get-FileHash -LiteralPath (Join-Path $assetsRoot 'U30ProVPN.txt') -Algorithm SHA256).Hash.ToLowerInvariant()) { throw 'Standalone plugin differs from module.' }
+    $pluginText=[Text.Encoding]::UTF8.GetString($plugin)
+    $badges=[regex]::Matches($pluginText,'<span class="ver-badge">([^<]*)</span>')
+    if ($badges.Count -ne 1 -or $badges[0].Groups[1].Value -cne $report.webPluginBadge -or
+        $report.webPluginBadge -cne 'v2.2 RC2' -or $pluginText.Contains('@@PLUGIN_BADGE@@')) { throw 'Web plugin badge does not match RC2.' }
+    if ((Digest (EntryBytes ($zip.GetEntry('payload/U30ProVPN.apk')))) -cne $report.controlApkSHA256) { throw 'Control APK digest mismatch.' }
+    $moduleProps=[Text.Encoding]::UTF8.GetString((EntryBytes ($zip.GetEntry('module.prop')))) -split '\r?\n'
+    if ((@($moduleProps -cmatch '^version=') -join ',') -cne ('version='+$version) -or
+        (@($moduleProps -cmatch '^versionCode=') -join ',') -cne 'versionCode=220002') { throw 'Magisk module version mismatch.' }
     $supervisor=[Text.Encoding]::UTF8.GetString((EntryBytes ($zip.GetEntry('payload/vpn-service.sh'))))
     $template=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../gateway/reference/vpn-service.sh.in')).Replace([string][char]13,'')
     $expectedSupervisor=$template.Replace('@@MIHOMO_SHA256@@',$report.core.sha256)

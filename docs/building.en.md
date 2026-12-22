@@ -33,6 +33,8 @@ release signer explicitly. Keep a dedicated
 release identity separate from the development device, reuse it for subsequent
 releases and back it up privately. Store keys and password files outside the checkout.
 
+For the RC2 label correction only, `-ReuseRC2ControlAPK` takes the original signed RC2 control APK extracted from the official module. The build compares its pinned SHA-256 and signer and verifies that its manifest, DEX and resources match a fresh build. Omit this option for a normal build. The plugin badge and preview derive their version from `package.json`. The release build checks that version against both Android apps, all three Go binaries and the module.
+
 Upload only `U30ProVPN-2.2.0-rc.2-Magisk.zip`,
 `U30ProVPN-2.2.0-rc.2-Installer.apk`, `U30ProVPN.txt`, `APK-CERTIFICATE.txt`,
 `release-manifest.json` and `SHA256SUMS`. The output `work/` directory contains

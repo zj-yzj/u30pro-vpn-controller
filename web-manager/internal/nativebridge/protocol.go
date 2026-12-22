@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	Version     = "1.0.0"
+	Version     = "2.2.0-rc.2"
 	Base        = "/data/adb/u30pro-vpn"
 	NativeDir   = Base + "/native-ui"
 	BridgePath  = NativeDir + "/webbridge"

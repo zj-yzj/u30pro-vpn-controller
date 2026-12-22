@@ -13,7 +13,7 @@
 | Installer | 63 core checks plus process deadlines and output limits passed |
 | Round-screen app | Envelope interoperability, swipe gestures and 240 × 240 geometric bounds passed |
 | Web plugin | 15 logic tests and local HTTP preview passed. Mock browser flows covered setting and clearing credentials, joining Wi-Fi, restoring the hotspot, subscription updates and mode switching |
-| Packaging | 13 module, packaging and version tests passed. Both APKs have the same signer. The embedded module is identical to the standalone ZIP |
+| Packaging | 14 module, packaging and version tests passed, including the web badge and bridge version. Both APKs have the same signer. The embedded module is identical to the standalone ZIP |
 | Rule data and configuration | Reproduced all three MRS files from the included lists. Parsed both configurations with Mihomo v1.19.32 for Windows using temporary paths and either an empty provider or a documentation-only node |
 | Simulated installation | Checked 25 manifest records, staged 9 runtime files and rejected a modified rule. Used the official pinned Android archive to exercise preparation, two simulated boots, empty initial settings and uninstall. No packaged program ran |
 | Upgrade from v1.3.0 | Exercise migration using the two release ZIPs, the pinned official core and synthetic user data. Simulated interruptions at eight steps, including both directory renames. Host tests cannot verify actual APK replacement or Magisk boot ordering on Android. |

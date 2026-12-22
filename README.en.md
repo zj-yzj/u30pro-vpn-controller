@@ -49,6 +49,8 @@ The preview shows **Global mode** using a Tokyo node over an external Wi-Fi conn
 
 Check for **U30ProV1.0.0B23**, Android API 35, arm64-v8a, working Magisk 28.1 or later, UFI-TOOLS, and an existing SELinux Permissive environment. Other firmware is unsupported. Review [all prerequisites](docs/install.en.md) and [device preparation](docs/setup.en.md) first. Neither package roots the device or flashes firmware.
 
+**RC2 is already installed?** [Replace just the UFI plugin](docs/usage.en.md#before-using-a-device) for the corrected badge. Do not reinstall the module.
+
 **Pick one installer and download the web plugin.** Both entry points use the same module.
 
 | Download | How to use it |

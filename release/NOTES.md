@@ -2,6 +2,10 @@
 
 ## 中文
 
+**RC2 版本标识修订**　已经安装 RC2 模块的用户，请在 UFI 停用旧插件，重新导入 [U30ProVPN.txt](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) 并刷新页面。页眉会显示 `v2.2 RC2`，订阅和节点保持原样。请勿覆盖刷入同版模块。
+
+重打包还修正了 `webbridge version` 的输出。单独更换插件不会更新已安装的桥接程序。圆屏 APK、分流配置和网络行为不变。请用本页最新的 `SHA256SUMS` 校验新下载的文件。
+
 **已安装官方 v1.3.0 的用户可以原地升级，无需卸载或重新输入订阅。** 本版也支持已 root 的 MU5358 / U30 Pro B23 全新安装。暂不支持从 RC1、手动部署或修改过的版本升级。
 
 ### 2.2 可以怎么用
@@ -14,9 +18,9 @@
 - **双模式选点**　规则分流和全局代理各记一个手选节点。全新安装默认分流，v1.3.0 升级沿用全局代理。
 - **设备和出口**　查看 USB、电量和温度，按需检测当前出口是否连通。网页「手动测速」测整组，圆屏左滑只测一个节点。刷新状态不会触发测速。
 
-[外接 Wi-Fi 配网图解](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/usage.md#外接-wi-fi) · [圆屏示意图](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/assets/native-ui.svg) · [双模式对照](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/usage.md#规则分流和全局代理)
+[外接 Wi-Fi 配网图解](https://github.com/zj-yzj/u30pro-vpn-controller/blob/main/docs/usage.md#外接-wi-fi) · [圆屏示意图](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/assets/native-ui.svg) · [双模式对照](https://github.com/zj-yzj/u30pro-vpn-controller/blob/main/docs/usage.md#规则分流和全局代理)
 
-网页截图来自离线模拟。RC2 的插件页眉仍显示“v2.2 RC1”，可用本页的 `SHA256SUMS` 核对。
+网页截图来自离线模拟。
 
 ### [v1.3.0 升级指南](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/upgrade.md)
 
@@ -44,9 +48,13 @@
 
 用 `SHA256SUMS` 核对下载文件。`APK-CERTIFICATE.txt` 提供签名证书指纹，`release-manifest.json` 记录构建来源、双模式配置和规则文件的 SHA-256。
 
-[设备准备](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/setup.md) · [安装与恢复](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/install.md) · [使用说明](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/usage.md)
+[设备准备](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/setup.md) · [安装与恢复](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/install.md) · [使用说明](https://github.com/zj-yzj/u30pro-vpn-controller/blob/main/docs/usage.md)
 
 ## English
+
+**RC2 version label fix** — If the RC2 module is already installed, disable the old plugin in UFI, import the updated [U30ProVPN.txt](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) and reload the page. The header now shows `v2.2 RC2`. Your subscription and nodes stay in place. Do not flash the same module again.
+
+The rebuilt packages also correct the output of `webbridge version`. Replacing only the plugin leaves the installed bridge untouched. The round-screen APK, routing profiles and network behavior are unchanged. Check new downloads against the current `SHA256SUMS`.
 
 **Upgrade an official v1.3.0 installation in place, keeping the subscription and selected node.** Fresh installs on rooted MU5358 / U30 Pro B23 devices are also supported. RC1, modified and manual deployments cannot be upgraded with this build.
 
@@ -60,9 +68,9 @@
 - **Remember two selections.** Rule and Global each keep a separate node. Fresh installs start in Rule mode. Upgrades from v1.3.0 start in Global mode.
 - **Check your connection.** View USB status, charge and temperatures. Check exit connectivity on demand, run a full latency test in UFI or swipe left to test one node on the device. Refresh reads the last results.
 
-[Wi-Fi walkthrough](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/usage.en.md#external-wi-fi) · [Round-screen illustration](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/assets/native-ui.svg) · [Compare modes](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/usage.en.md#rule-and-global-modes)
+[Wi-Fi walkthrough](https://github.com/zj-yzj/u30pro-vpn-controller/blob/main/docs/usage.en.md#external-wi-fi) · [Round-screen illustration](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/assets/native-ui.svg) · [Compare modes](https://github.com/zj-yzj/u30pro-vpn-controller/blob/main/docs/usage.en.md#rule-and-global-modes)
 
-Screenshots use simulated data. The RC2 web plugin still displays “v2.2 RC1” in the header. Verify the download against `SHA256SUMS`.
+Screenshots use simulated data.
 
 ### [Upgrade from v1.3.0](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/upgrade.en.md)
 
@@ -90,4 +98,4 @@ Use the plugin and package from the same release. This build excludes personal u
 
 Verify downloads with `SHA256SUMS`. See `APK-CERTIFICATE.txt` for the signing certificate fingerprint and `release-manifest.json` for build provenance and SHA-256 digests of both mode configurations and the rule sets.
 
-[Device preparation](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/setup.en.md) · [Installation and recovery](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/install.en.md) · [Usage](https://github.com/zj-yzj/u30pro-vpn-controller/blob/d62f4e11cb2641bf8f71f808182da7a0eb2cf662/docs/usage.en.md)
+[Device preparation](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/setup.en.md) · [Installation and recovery](https://github.com/zj-yzj/u30pro-vpn-controller/blob/v2.2.0-rc.2/docs/install.en.md) · [Usage](https://github.com/zj-yzj/u30pro-vpn-controller/blob/main/docs/usage.en.md)

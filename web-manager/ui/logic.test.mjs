@@ -1,3 +1,4 @@
+import {version} from './version.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
@@ -32,8 +33,8 @@ const bridge=logic.createBridge(async(command)=>{commands.push(command);if(comma
 const status=await bridge.status();await bridge.request(status,'update-subscription',{url:'https://private.example/secret?token=for-test'});
 test('Normal UFI helper bridge sends only fixed command plus encrypted validated argument',()=>{assert.equal(commands[0],'/data/adb/u30pro-vpn/webctl status');const m=commands[1].match(/^\/data\/adb\/u30pro-vpn\/webctl request '([A-Za-z0-9_-]+)'$/);assert.ok(m);assert.equal(commands[1].includes('private.example'),false);assert.equal(commands[1].includes('for-test'),false);assert.ok(decrypt(m[1]).issuedAt>Date.now()+590000);});
 vm.runInContext(await readFile(path.join(dir,'preview-mock.js'),'utf8'),context);
-const mock=context.createVPNPreviewTransport(forge),mockLogic=context.createVPNLogic(forge,n=>new Uint8Array(crypto.randomBytes(n))),mockBridge=mockLogic.createBridge(c=>mock.rootShell(c));
-let s=await mockBridge.status();await mockBridge.request(s,'set-enabled',{enabled:false});await new Promise(r=>setTimeout(r,1250));s=await mockBridge.status();
+const mock=context.createVPNPreviewTransport(forge,version),mockLogic=context.createVPNLogic(forge,n=>new Uint8Array(crypto.randomBytes(n))),mockBridge=mockLogic.createBridge(c=>mock.rootShell(c));
+let s=await mockBridge.status();assert.equal(s.version,version);await mockBridge.request(s,'set-enabled',{enabled:false});await new Promise(r=>setTimeout(r,1250));s=await mockBridge.status();
 test('Mock bridge exercises encrypted power-off and persistent desired state',()=>{assert.equal(s.running,false);assert.equal(s.desiredEnabled,false);assert.equal(s.job.status,'succeeded');});
 const oldCount=s.nodes.length;await mockBridge.request(s,'update-subscription',{url:'https://fail.example/test'});await new Promise(r=>setTimeout(r,1250));s=await mockBridge.status();
 test('Mock failed subscription update preserves earlier node list',()=>{assert.equal(s.job.status,'failed');assert.equal(s.nodes.length,oldCount);});

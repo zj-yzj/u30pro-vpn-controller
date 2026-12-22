@@ -1,3 +1,4 @@
+import {version,badge} from './version.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -35,7 +36,15 @@ try {
   assert.equal(scriptResponse.status,200);
   assert.match(scriptResponse.headers.get('content-type'),/javascript/);
   const script=await scriptResponse.text();
-  assert.match(script,/const mock=createVPNPreviewTransport\(forge\)/);
+  assert.ok(script.includes('const mock=createVPNPreviewTransport(forge,'+JSON.stringify(version)+');'));
+  const plugin=await readFile(path.join(out,'U30ProVPN.txt'),'utf8');
+  for(const bundle of [script,plugin]){
+    assert.deepEqual([...bundle.matchAll(/<span class="ver-badge">([^<]*)<\/span>/g)].map(m=>m[1]),[badge]);
+    assert.ok(!bundle.includes('@@PLUGIN_BADGE@@'));
+  }
+  const manifest=JSON.parse(await readFile(path.join(out,'build-manifest.json'),'utf8'));
+  assert.equal(manifest.version,version);
+  assert.equal(manifest.badge,badge);
   const license=(await readFile(path.join(directory,'FORGE-LICENSE.txt'),'utf8')).trim();
   assert(script.replaceAll('\r\n','\n').includes(license.replaceAll('\r\n','\n')),'Preview retains the complete selected Forge license');
   for(const route of ['api/root_shell','requests.js','crypto.js','U30ProVPN.txt','package.json']){

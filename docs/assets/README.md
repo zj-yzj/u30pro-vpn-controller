@@ -25,7 +25,7 @@ The screen diagrams follow [MainActivity.java](../../native-manager/android/src/
 
 The feature screenshots come from the [offline preview](../../web-manager/ui/README.md) built from v2.2.0-rc.2. The mock network Studio-5G replaces the first simulated SSID to illustrate a personal network. Network names, addresses, nodes, readings and subscription details are examples. The selected nodes in the two mode previews were chosen manually. Capture only the relevant panel sections after the mock action finishes, with password and subscription inputs empty. Do not use live UFI data or real credentials.
 
-The RC2 plugin still shows an RC1 header in the full preview. Identify the distributed plugin by its release checksum.
+The full preview shows the corrected v2.2 RC2 plugin header. Verify the distributed file against the checksums in the current release.
 
 Before committing new screenshots, inspect the rendered images and run `node scripts/check-publication.mjs` and `node scripts/check-doc-links.mjs` from the repository root.
 

@@ -49,6 +49,8 @@
 
 先确认系统显示 **U30ProV1.0.0B23**、Android API 35、arm64-v8a，已安装 Magisk 28.1 或以上和 UFI-TOOLS，系统原本处于 SELinux Permissive。其他固件暂未适配。请先看[完整条件](docs/install.md)和[设备准备](docs/setup.md)。安装包不负责刷机或获取 root。
 
+**已经安装 RC2？** [只更新 UFI 网页插件](docs/usage.md#使用前确认)即可修正角标，无需重刷模块。
+
 **下载一个安装包，再下载网页插件。** 两个入口装的是同一份模块。
 
 | 下载 | 用法 |
