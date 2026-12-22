@@ -1,94 +1,85 @@
 # Usage
 
-[中文](usage.md) · [English](usage.en.md) · [Home](../README.en.md) · [FAQ](faq.en.md)
+[中文](usage.md) · [Home](../README.en.md) · [Installation and recovery](install.en.md) · [FAQ](faq.en.md)
 
-This guide covers **v1.3.0**, with round-screen controller version code `8`. The app interface is currently Chinese. For a new installation, start with [Installation and recovery](install.en.md).
+**v2.2.0-rc.1 is a prerelease for fresh installations only.** VPN starts off with no subscription or nodes. Hardware acceptance is pending. See [Testing](testing.en.md). The controls are in Chinese.
 
 ## Before using a device
 
-After installing the module and rebooting, open “VPN 控制” from the Magisk module's **Action** or the installer's **Open control** button. The first installation has VPN off and no subscription. Import `U30ProVPN.txt` into your existing UFI-TOOLS, save your own URL and wait for nodes to appear.
+1. On a trusted connection to the U30 Pro, sign in to [UFI](http://192.168.0.1:2333/). Use “插件功能 → 添加插件(.txt文件) → 提交” (Plugins → Add .txt plugin → Submit) to import `U30ProVPN.txt` from the same release.
+2. Open “订阅” (Subscription), enter your own HTTPS URL, tap “保存并更新” (Save and update) and wait for nodes to appear.
+3. Select a node and tap “开启 VPN” (Enable VPN). Rule mode is the default. Wait for the running state before checking connectivity on a hotspot or USB client.
+
+Basic VPN controls work without saving a stock admin password in the plugin. UFI itself may request that password during login. See [External Wi-Fi](#external-wi-fi) before controlling the hotspot or changing the uplink.
 
 ## Native Home and exiting
 
-Home shows the VPN switch, running state, current exit, Nodes (“节点”) and More (“更多”).
+Open “VPN 控制” with the Magisk module’s **Action** or the installer’s “打开控制” (Open control). Home shows the VPN switch, routing mode, current exit and buttons for Nodes, Device and More.
 
-- Tap **Enable VPN** (“开启 VPN”) or **Disable VPN** (“关闭 VPN”), then wait for the running state to update.
-- Open **Nodes** to choose a node or test latency.
-- Open **More** to update a saved subscription, set up the Home shortcut or exit the app.
-- Back from a secondary page returns Home; Back from Home exits.
+- “设备” (Device) shows battery, temperatures and uplink information where available. It also offers an on-demand exit check.
+- “更多” (More) lets you update a saved subscription, configure the Home shortcut, refresh status or exit.
+- **Exiting leaves VPN running.** To stop it, tap “关闭 VPN” (Disable VPN) and confirm the actual state and client connectivity.
 
-Exiting the app leaves VPN running. To stop proxying, use **Disable VPN** and check connectivity from a hotspot client.
+![Earlier round-screen illustration. Controls may differ in this candidate.](assets/native-ui.svg)
 
-![Round-screen Home, a swiped node and a single-node test](assets/native-ui.svg)
+## Rule and Global modes
 
-Round-screen UI illustration.
+| Mode | Client routing |
+| --- | --- |
+| 规则分流 (Rule, default) | Local networks and destinations matching the included China domain and IP rules may connect directly. Other traffic follows the selected node. |
+| 全局代理 (Global) | Client traffic defaults to the VPN group. The web option to close existing direct connections is checked by default when switching to Global. |
+
+Each mode remembers your manual choice. On the first switch, the controller keeps the current node if available, otherwise it uses `Auto`. Switching modes can interrupt existing connections. With VPN off, the setting applies on the next start.
+
+“运行中” (Running) reflects local runtime checks. For an exit check, tap “检测出口” on the web or “设备 → 检测出口连通” on the round screen. Check the required service from a client as well. “待检查” means protection is unconfirmed. Cold boots have a window before the gateway is ready. Keep clients that need protection disconnected until VPN reports running.
 
 ## Node selection and manual measurements
 
-1. Open **Nodes** (“节点”). Tap a node to select it, or choose **Auto** (“自动选择”).
-2. To test the entire list, tap **Refresh** (“刷新”) at the bottom. “测速中…” appears while it runs, and results appear when it finishes.
-3. To test one node, hold its row and swipe left, then tap **Test** (“测速”). Swipe right to close the button. This also works on the selected node; `Auto` has no individual Test button.
-
-Both tests require VPN enabled and the core running; neither starts VPN automatically. A single-node test leaves your selection unchanged. A complete full-list round can choose an inner `Auto` exit from successful results while preserving your outer manual choice. If you have selected `Auto`, that inner change becomes the active exit.
-
-Results are latency in milliseconds, not download speed. “未测速” means no result yet; “上次测速未通过” means the last check failed. See [Measurements, Auto and status reads](#measurements-auto-and-status-reads) for the details.
-
-## Subscriptions
-
-### Update a saved URL on the round screen
-
-Open **More → Subscription** (“订阅”) and tap **Update saved subscription** (“更新已保存订阅”). The page also shows the saved state and update time. Add or change the URL in the web panel first; the round screen has no URL keyboard.
-
-### Add, change or reuse a URL in the web panel
-
-1. Open UFI's **Subscription** tab, enter your HTTPS URL and choose **Save and update** (“保存并更新”).
-2. For later updates, use **Update saved subscription** (“更新已保存的订阅”) without entering it again.
-3. Wait for completion and check the node count and notices. The first subscription keeps VPN off. If a previously selected node disappears, selection falls back to `Auto` with a notice.
-
-Subscriptions can contain Clash/Mihomo-style inline `proxies` or a list of node mappings. Downloads require HTTPS on port 443, valid TLS and a reachable public IPv4 source. Keep the URL private; it may contain credentials. More restrictions and update troubleshooting are in the [FAQ](faq.en.md).
-
-Download or parse failures keep the previous configuration. If applying an update fails, the manager attempts recovery; refresh and check the actual running state if it reports incomplete recovery. An update with VPN enabled also checks the current exit's HTTPS connectivity once.
-
-## Home overlay shortcut
-
-1. Open **More → Shortcut** (“快捷入口”).
-2. Tap **Authorize shortcut** (“授权快捷入口”) if needed, then allow display over other apps in system settings.
-3. Return and tap **Enable shortcut** (“开启快捷入口”).
-4. Return to unlocked stock Home. Tap the floating button to open controls, or drag it to move it.
-
-The shortcut hides in the controller, on other pages, on the lock screen and when the display is off. It uses a foreground service and notification. If it does not appear, check overlay permission and Home recognition in the [FAQ](faq.en.md#9-why-is-the-shortcut-missing-are-system-permission-and-a-notification-required). Disabling the shortcut leaves VPN running.
-
-## UFI web panel
-
-Import the Release's `U30ProVPN.txt` through **插件功能 → 添加插件(.txt文件) → 提交** (Plugins → Add .txt plugin → Submit), then open it after logging into UFI. The panel lets you:
-
-- Switch VPN on or off and read its running state.
-- Search and select nodes or `Auto`.
-- Add, change or update a subscription.
-- Read status and existing latency results with top-right **Refresh**.
-
-Web Refresh reads status; the round-screen Nodes Refresh starts a full-list test. The web panel has no separate full-list or one-node Test button. Closing the page leaves VPN running. UFI still uses its existing login and authenticated root interface.
+| Action | Result |
+| --- | --- |
+| Tap a regular node | Selects it and applies it immediately if VPN is running |
+| Hold a regular row on the round screen, swipe left and tap “测速” (Test) | Tests just that node, leaving your exit unchanged. Swipe right to close. |
+| Tap “节点 → 测速” on the device or “手动测速” on the web | Tests the subscription list and shows results automatically |
+| Tap web “刷新” (Refresh) or “更多 → 刷新状态” on the device | Reads existing results without testing nodes |
 
 ## Measurements, Auto and status reads
 
-| Action | Network check | Selection |
-| --- | --- | --- |
-| Foreground/shortcut status polls, web Refresh | Reads local state | Unchanged |
-| One-node test | Measures that node against the fixed target | Unchanged |
-| Full manual test | Measures current subscription nodes | A complete round can choose inner `Auto`; outer `VPN` is preserved |
-| Apply subscription with VPN enabled | Downloads subscription and checks current exit HTTPS | Keeps a surviving selection, otherwise falls back to `Auto` |
-| Gateway supervisor | Checks local process, TUN and routing state | Unchanged |
+Node tests require VPN to be running. After a complete manual round, `Auto` picks from the successful results. This can change your current exit if you use `Auto`. Manual selections remain in place. `Auto` has no individual Test button.
 
-The test target is `https://www.gstatic.com/generate_204`, expecting HTTP 204. A result describes that check at that time. Reading status does not refresh its timestamp.
+Results are latency in milliseconds to `https://www.gstatic.com/generate_204`, expecting HTTP 204. “未测速” means there is no result yet. A failure describes that particular check. The device does not schedule periodic node scans. The foreground app and Home shortcut read local state. Normal traffic, DNS checks when joining a network, subscription updates and manual checks still use the network.
 
-There are **no periodic external node tests**. The provider has no `health-check`; both `VPN` and `Auto` are `select` groups, with no `url-test` or periodic `interval`. `Auto` uses the results of a complete manual round. Normal VPN traffic, DNS, downloads and requested actions still use the network.
+## Subscriptions
+
+- **Add or replace a URL.** In UFI, open “订阅” and tap “保存并更新”. Use HTTPS on port 443 or 8443 with valid TLS. Omit URL user information and fragments.
+- **Update a saved URL.** Tap “更新已保存的订阅” on the web or “更多 → 订阅 → 更新已保存订阅” on the device. Use Clash/Mihomo inline `proxies` or a list of node mappings. Remote-provider configurations need a compatible inline export.
+- **Download path.** VPN off uses a direct download. VPN on tries the local proxy first. Rule mode may retry directly if it fails. Global mode does not retry directly while VPN is enabled.
+- **Result.** If the selected node disappears, the manager returns to `Auto`. Updates with VPN enabled also check exit HTTPS connectivity. Download, parsing and validation failures retain the previous configuration. Apply failures trigger a recovery attempt. If recovery remains incomplete, check the actual mode and exit before continuing.
+
+## External Wi-Fi
+
+**External mode turns off the U30 Pro’s own hotspot.** The computer uses USB for its connection. Skip this section for basic VPN use.
+
+1. Connect a trusted computer with a USB data cable. Confirm it can open [UFI](http://192.168.0.1:2333/) through USB. Keep the cable connected.
+2. Open “外接 Wi-Fi” and enter this device’s **stock WebUI admin password**. Tap “保存管理密码” (Save admin password). UFI login and the external network have their own credentials. The plugin stores an authentication digest on the device and checks the credentials when you use the control. Protect the digest like a password. Save the new password after any change.
+3. Tap “进入外接 Wi-Fi 模式” (Enter external mode) and “扫描附近 Wi-Fi” (Scan). Select the network and connect. WPA2, WPA3-SAE, open and OWE support depends on the device and access point. **802.1X enterprise networks are unsupported.** If the uplink overlaps `192.168.0.0/24`, choose another network.
+4. Check “当前上行路由” (Active uplink route) and client connectivity. Switching uplinks can interrupt sessions. If Wi-Fi fails, check the actual uplink before resuming traffic to avoid unexpected cellular usage.
+5. Choose “切回 5G + 恢复热点” (Cellular with hotspot) or “切回 5G（纯 USB）” (Cellular with USB only). USB-only mode leaves the hotspot off. After restoring the hotspot, verify access before unplugging USB.
+
+If the screen prompts for web setup, save the stock admin password in UFI first.
+
+**Before removal or handoff**, tap “移除” (Remove) for each saved network you want forgotten while still in external mode. Refresh to confirm. Switch back to cellular and restore the hotspot, then tap “清除已保存信息” (Clear saved information) and disable VPN. Uninstall does not automatically erase Wi-Fi networks. Private backups may contain sensitive data. See [Uninstalling and retained data](install.en.md#uninstalling-and-retained-data).
+
+## Home overlay shortcut
+
+In “更多 → 快捷入口” (More → Shortcut), tap “授权快捷入口”, allow display over other apps, return and enable the shortcut. On the unlocked stock Home screen, tap the floating button to reopen controls or drag it to reposition. It uses a foreground service and hides on other pages, on the lock screen and when the display is off. Disabling it leaves VPN unchanged.
+
+## UFI web panel
+
+When VPN runs, LAN access to the stock WebUI is restricted on ports 80, 443, 8080 and 8443. UFI stays on port 2333. To use the stock WebUI, disable VPN first and allow for the change in client routing. UFI and WebUI login can trigger the stock screen lock. See the [FAQ](faq.en.md).
 
 ## Preview on a computer
 
-<details>
-<summary>Run the offline web preview</summary>
-
-Requires Node.js 18+ and npm. From the repository root:
+From the repository root, use Node.js 18+ and npm.
 
 ```sh
 npm ci
@@ -96,20 +87,16 @@ npm run build
 npm run preview
 ```
 
-Open the printed address, normally `http://127.0.0.1:18771/`. Press `Ctrl+C` to stop the server. It listens only on `127.0.0.1` and uses mock nodes, temporary keys and in-memory state, with no device connection or CDN resources.
+Open the printed loopback address, normally `http://127.0.0.1:18771/`. Press Ctrl+C to stop. The preview uses mock nodes and in-memory state. Never enter real passwords or subscriptions. See the [web guide](../web-manager/ui/README.md) for custom paths and tests.
 
-![Offline UFI web panel preview](assets/web-preview.png)
-
-Offline preview with sample nodes.
-
-Use `https://fail.example/test` to try a simulated subscription failure. Keep real subscription URLs out of the preview. Output defaults to `build/web-ui/`; see the [web guide](../web-manager/ui/README.md) for output-directory and port options, including `U30PRO_UI_OUT`.
-
-</details>
+![Web panel preview using synthetic data](assets/web-preview.png)
 
 ## Build your app and backend
 
-See [Building](building.en.md) for web checks, Android toolchains and signing, Go helpers and release packaging. The [Native guide](../native-manager/README.md) and [Backend guide](../web-manager/README.md) cover their individual components. Building or importing a plugin alone does not install the device gateway.
+See [Building](building.en.md), the [native guide](../native-manager/README.md), [backend guide](../web-manager/README.md) and [device integration](device-integration.en.md). Rebuilding the APK changes the pinned identity.
 
 ## Reporting problems and device acceptance
 
-Include the app/source version, firmware, steps, running state and error category in [GitHub issues](https://github.com/zj-yzj/u30pro-vpn-controller/issues). Remove subscription URLs, node credentials, keys, provider/trust/state files, raw logs and backups before sharing material. Device use and recorded checks are in [Testing](testing.en.md).
+Include the version, model, firmware, steps and sanitized error category in [GitHub Issues](https://github.com/zj-yzj/u30pro-vpn-controller/issues). Keep subscription links, Wi-Fi names, credentials, authentication digests, keys, runtime files, raw logs, backups and unredacted screenshots private.
+
+Original code and documentation use [MIT](../LICENSE). Other components have [separate licenses](../THIRD_PARTY_NOTICES.md).

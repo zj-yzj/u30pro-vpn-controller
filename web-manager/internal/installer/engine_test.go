@@ -67,6 +67,7 @@ func (f *sandboxFiles) Publish(src, dst string) error {
 type fakeHost struct {
 	props               map[string]string
 	installed           bool
+	installerUID        string
 	unknownAPK          bool
 	calls               []string
 	space               uint64
@@ -105,10 +106,16 @@ func (h *fakeHost) Run(ctx context.Context, name string, args ...string) ([]byte
 			if pkg == UfiPackage {
 				return []byte("package:" + UfiPackage + "\n"), nil
 			}
-			if h.installed {
-				return []byte("package:" + PackageName + " uid:" + h.uid + "\n"), nil
+			// Android filters by substring for a package name, but --uid
+			// includes all and only packages owned by that UID.
+			var rows string
+			if h.installerUID != "" && (pkg == PackageName || pkg == h.installerUID) {
+				rows += "package:" + PackageName + ".installer uid:" + h.installerUID + "\n"
 			}
-			return nil, nil
+			if h.installed && (pkg == PackageName || pkg == h.uid) {
+				rows += "package:" + PackageName + " uid:" + h.uid + "\n"
+			}
+			return []byte(rows), nil
 		}
 	case "/system/bin/pm":
 		if !h.ready {
@@ -169,14 +176,14 @@ func (h *fakeHost) Run(ctx context.Context, name string, args ...string) ([]byte
 			return nil, errors.New("snapshot unavailable")
 		}
 		if strings.Join(args, " ") == "-w 1 -t filter -S" {
-			s := "-P FORWARD ACCEPT\n-P INPUT ACCEPT\n"
+			s := "-P FORWARD ACCEPT\n-P INPUT ACCEPT\n-P OUTPUT ACCEPT\n"
 			if h.collision == "chain" && strings.HasSuffix(name, "/iptables") {
 				s += "-N U30VPN4FORWARD\n"
 			}
 			return []byte(s), nil
 		}
 		if strings.Join(args, " ") == "-w 1 -t nat -S" {
-			return []byte("-P PREROUTING ACCEPT\n"), nil
+			return []byte("-P PREROUTING ACCEPT\n-P OUTPUT ACCEPT\n-P POSTROUTING ACCEPT\n"), nil
 		}
 		if strings.Contains(key, "U30VPN") {
 			return nil, errors.New("absent")

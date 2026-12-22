@@ -1,5 +1,9 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Assets)
+param(
+    [Parameter(Mandatory)][string]$Assets,
+    [ValidatePattern('^[0-9a-fA-F]{64}$')]
+    [string]$ExpectedCertificateSHA256='7286366e8cdab74178aa8d40f0254ca3287802925c8f95cc9c89aa228802b05f'
+)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'verify-paths.ps1')
 Add-Type -AssemblyName System.IO.Compression
@@ -11,8 +15,10 @@ function EntryBytes($Entry) {
 }
 $assetsRoot=(Resolve-Path -LiteralPath $Assets).Path
 $report=Get-Content -LiteralPath (Join-Path $assetsRoot 'release-manifest.json') -Raw | ConvertFrom-Json
-if ($report.sourceDirty -or $report.version -ne '1.3.0' -or $report.core.bundled) { throw 'Unexpected release provenance.' }
-[string[]]$payloadAssets=@('U30ProVPN-1.3.0-Magisk.zip','U30ProVPN-1.3.0-Installer.apk','U30ProVPN.txt','APK-CERTIFICATE.txt')
+$version='2.2.0-rc.1'
+if ($report.sourceDirty -or $report.version -cne $version -or $report.core.bundled -or
+    $report.core.sha256 -cne 'bb9afbd48717f92d59e07da35fb694b83d40d6edb63eb9033c2ee4174137d195') { throw 'Unexpected release provenance.' }
+[string[]]$payloadAssets=@("U30ProVPN-$version-Magisk.zip","U30ProVPN-$version-Installer.apk",'U30ProVPN.txt','APK-CERTIFICATE.txt')
 $checksums=Read-ChecksumInventory @(Get-Content -LiteralPath (Join-Path $assetsRoot 'SHA256SUMS')) @($payloadAssets + 'release-manifest.json')
 foreach ($name in $checksums.Keys) {
     $expected=$checksums[$name]
@@ -26,6 +32,10 @@ foreach ($asset in $report.assets) {
     if ($actual.Length -ne $asset.bytes -or $asset.sha256 -cne $checksums[$asset.file]) { throw 'Release asset record mismatch.' }
 }
 if (!$declared.SetEquals($payloadAssets)) { throw 'Missing release asset records.' }
+$certLines=@(Get-Content -LiteralPath (Join-Path $assetsRoot 'APK-CERTIFICATE.txt'))
+$cert=Get-SigningCertificateDigest $certLines
+if ($certLines.Count -ne 1 -or $cert -cne $report.signingCertificateSHA256 -or
+    $cert -cne $ExpectedCertificateSHA256.ToLowerInvariant()) { throw 'Unexpected release certificate fingerprint.' }
 $zipPath=Join-Path $assetsRoot ('U30ProVPN-' + $report.version + '-Magisk.zip')
 $apkPath=Join-Path $assetsRoot ('U30ProVPN-' + $report.version + '-Installer.apk')
 $zip=[IO.Compression.ZipFile]::OpenRead($zipPath)
@@ -41,6 +51,14 @@ try {
     if ($manifest.schema -ne 1 -or $manifest.version -ne $report.version -or $manifest.moduleId -ne $report.moduleId) { throw 'Manifest identity mismatch.' }
     if ($manifest.files.Count + 1 -ne $names.Count) { throw 'Module inventory mismatch.' }
     Assert-ManifestInventory $names @($manifest.files | ForEach-Object path)
+    $approved=@('module.prop','customize.sh','service.sh','action.sh','uninstall.sh','u30setup',
+        'payload/webctl','payload/webbridge','payload/U30ProVPN.apk','payload/U30ProVPN.txt',
+        'payload/control.sh','payload/vpn-service.sh','payload/config-rule.yaml','payload/config-global.yaml',
+        'payload/rules/cn-domain.mrs','payload/rules/cn-ip.mrs','payload/rules/private-domain.mrs',
+        'licenses/PROJECT-LICENSE','licenses/THIRD_PARTY_NOTICES.md','licenses/FORGE-LICENSE.txt',
+        'licenses/APACHE-2.0.txt','licenses/go/LICENSE','licenses/yaml.v3/LICENSE','licenses/yaml.v3/NOTICE',
+        'licenses/meta-rules-dat/LICENSE')
+    Assert-ManifestInventory $names $approved
     foreach ($record in $manifest.files) {
         $entry=$zip.GetEntry($record.path);$bytes=EntryBytes $entry
         if ($bytes.Length -ne $record.bytes -or (Digest $bytes) -ne $record.sha256) { throw ('Payload mismatch: ' + $record.path) }
@@ -55,10 +73,19 @@ try {
     $plugin=EntryBytes ($zip.GetEntry('payload/U30ProVPN.txt'))
     if ((Digest $plugin) -ne (Get-FileHash -LiteralPath (Join-Path $assetsRoot 'U30ProVPN.txt') -Algorithm SHA256).Hash.ToLowerInvariant()) { throw 'Standalone plugin differs from module.' }
     $supervisor=[Text.Encoding]::UTF8.GetString((EntryBytes ($zip.GetEntry('payload/vpn-service.sh'))))
-    $configDigest=Digest (EntryBytes ($zip.GetEntry('payload/config.yaml')))
-    if ($supervisor -match '@@[A-Z_]+@@' -or !$supervisor.Contains($report.core.sha256) -or !$supervisor.Contains($configDigest)) { throw 'Supervisor pins missing.' }
-    foreach ($license in @('licenses/PROJECT-LICENSE','licenses/FORGE-LICENSE.txt','licenses/APACHE-2.0.txt','licenses/go/LICENSE','licenses/yaml.v3/LICENSE','licenses/yaml.v3/NOTICE')) {
-        if (!$zip.GetEntry($license)) { throw "License missing: $license" }
+    $template=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../gateway/reference/vpn-service.sh.in')).Replace([string][char]13,'')
+    $expectedSupervisor=$template.Replace('@@MIHOMO_SHA256@@',$report.core.sha256)
+    foreach ($mode in 'rule','global') {
+        $name="config-$mode.yaml"
+        $digest=Digest (EntryBytes ($zip.GetEntry("payload/$name")))
+        if ($digest -cne $report.configSHA256.$name) { throw "Configuration digest mismatch: $name" }
+        $expectedSupervisor=$expectedSupervisor.Replace('@@CONFIG_'+$mode.ToUpperInvariant()+'_SHA256@@',$digest)
+    }
+    if ($supervisor -match '@@[A-Z0-9_]+@@' -or $supervisor -cne $expectedSupervisor) { throw 'Supervisor does not match pinned template.' }
+    $rules=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'rules.json') -Raw | ConvertFrom-Json -AsHashtable
+    foreach ($name in 'cn-domain.mrs','cn-ip.mrs','private-domain.mrs') {
+        $digest=Digest (EntryBytes ($zip.GetEntry("payload/rules/$name")))
+        if ($digest -cne $rules[$name] -or $digest -cne $report.ruleSHA256.$name) { throw "Rule digest mismatch: $name" }
     }
     Write-Output ('RELEASE_ASSETS_VERIFIED: ' + $manifest.files.Count + ' payload entries, all checksums/modes, arm64 ELF, embedded ZIP identity and licenses.')
 } finally { $zip.Dispose(); $apk.Dispose() }

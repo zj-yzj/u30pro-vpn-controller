@@ -52,3 +52,17 @@ publication/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Device-only material
+backups/
+*.tar.gz
+*.tgz
+*.p8
+*.jceks
+zte-web-pwd
+zte-web-auth
+wpa.conf
+campus-exempt.conf
+job-request.json
+lease.env
+*.idsig

@@ -37,7 +37,7 @@ try {
   const script=await scriptResponse.text();
   assert.match(script,/const mock=createVPNPreviewTransport\(forge\)/);
   const license=(await readFile(path.join(directory,'FORGE-LICENSE.txt'),'utf8')).trim();
-  assert(script.includes(license),'Preview retains the complete selected Forge license');
+  assert(script.replaceAll('\r\n','\n').includes(license.replaceAll('\r\n','\n')),'Preview retains the complete selected Forge license');
   for(const route of ['api/root_shell','requests.js','crypto.js','U30ProVPN.txt','package.json']){
     assert.equal((await fetch(new URL(route,base))).status,404,route+' is not a preview route');
   }

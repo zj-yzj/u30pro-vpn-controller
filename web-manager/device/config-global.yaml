@@ -5,14 +5,15 @@ tproxy-port: 0
 mixed-port: 17890
 bind-address: 127.0.0.1
 allow-lan: false
-mode: rule
+mode: global
 log-level: warning
 ipv6: false
 find-process-mode: off
+geodata-loader: succinct
 external-controller-unix: /data/adb/u30pro-vpn/controller.sock
 profile:
   store-selected: true
-  store-fake-ip: true
+  store-fake-ip: false
 proxy-providers:
   Subscription:
     type: file
@@ -27,19 +28,28 @@ proxy-groups:
     type: select
     use: [Subscription]
     empty-fallback: REJECT
-rules: ['MATCH,VPN']
+  - name: GLOBAL
+    type: select
+    proxies: [VPN]
+rules:
+  - IP-CIDR6,::/0,REJECT,no-resolve
+  - MATCH,VPN
 hosts:
   ufi.ztedevice.com: 192.168.0.1
+sniffer:
+  enable: false
 dns:
   enable: true
   listen: ''
   ipv6: false
-  enhanced-mode: fake-ip
-  fake-ip-range: 198.18.0.1/16
-  default-nameserver: [223.5.5.5]
-  proxy-server-nameserver: [223.5.5.5, 119.29.29.29]
-  nameserver: [https://1.1.1.1/dns-query#VPN]
-  fake-ip-filter: [ufi.ztedevice.com]
+  enhanced-mode: redir-host
+  default-nameserver: [1.1.1.1]
+  proxy-server-nameserver: [198.19.254.1, 198.19.254.2, 223.5.5.5, 119.29.29.29]
+  nameserver:
+    - https://1.1.1.1/dns-query#VPN
+  nameserver-policy:
+    'mask.icloud.com,mask-h2.icloud.com':
+      - rcode://name_error
   use-system-hosts: false
   use-hosts: true
 tun:

@@ -1,84 +1,43 @@
-# Fixed-layout Android gateway reference
+# Android gateway reference
 
 [简体中文](README.md) · [Project home](../../README.en.md)
 
-This directory contains shell source for the fixed-layout Android gateway:
-a control entry, Mihomo supervisor and Magisk startup template. Integration
-requires root, a Mihomo executable, private configuration and the matching
-core/configuration digests.
+This directory is for development. The `v2.2.0-rc.1` prerelease targets fresh installations on matching U30 Pro B23 devices. Follow [Installation and recovery](../../docs/install.en.md) to choose an installer. Do not run copied templates directly on a device.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `control.sh` | Fixed-path start, stop, status and disable entry with supervisor identity checks, explicit stop markers and conservative cleanup. |
-| `vpn-service.sh.in` | File-provider supervisor with process/boot identity, digest checks, dedicated routing/firewall objects, SFP control, failure blocking and explicit-stop restoration. Only core/config digests become parameters. |
-| `service.sh.in` | Magisk startup template with root/module-disable checks, optional native-bridge ownership/permissions, bounded network readiness waiting and `webctl boot`. |
+| `control.sh` | Fixed start, stop, status and disable entry with supervisor identity checks and an explicit stop marker |
+| `vpn-service.sh.in` | Checks the core and both mode configurations and manages TUN, routing, firewall rules, SFP and restarts |
+| `service.sh.in` | Illustrates how the bridge and manager start after installation recovery |
 
-For first installation, use the ZIP or APK in
-[Installation and recovery](../../docs/install.en.md). The release module entry
-is in `release/module/`, with installation recovery in
-`web-manager/internal/installer/`. This directory is for development and porting;
-do not copy and execute it directly on a device. Existing private deployments
-need a separately designed migration procedure.
+The release entry is `release/module/service.sh`, which calls `u30setup boot`. See `web-manager/internal/installer/` for the journal, APK trust and installation recovery.
 
 ## Required digests
 
-Render `vpn-service.sh.in` before it can be used as a runtime script:
+The [release build](../../release/build.ps1) renders the supervisor through [package.mjs](../../release/package.mjs). Each marker occurs once. Supply the SHA-256 of the final file bytes as 64 lowercase hexadecimal characters.
 
-| Parameter | Value |
+| Parameter | File |
 | --- | --- |
-| `@@MIHOMO_SHA256@@` | SHA-256 of the independently obtained and verified executable that will actually be installed; exactly 64 lowercase hexadecimal characters. |
-| `@@CONFIG_SHA256@@` | SHA-256 of the final fixed `config.yaml` bytes; the same format. |
+| `@@MIHOMO_SHA256@@` | The verified, decompressed Mihomo executable from the local file or official download |
+| `@@CONFIG_RULE_SHA256@@` | [config-rule.yaml](../../web-manager/device/config-rule.yaml) |
+| `@@CONFIG_GLOBAL_SHA256@@` | [config-global.yaml](../../web-manager/device/config-global.yaml) |
 
-Each parameter appears exactly once. Calculate the digests locally, substitute
-them literally, reject invalid values and any remaining `@@...@@` marker, check
-syntax, review the diff and install through a recoverable transaction with
-private backups. Do not replace checks with unconditional success. Core or
-fixed-configuration changes require renewed validation and a matching digest
-update in the same recoverable transaction.
-
-`service.sh.in` is an integration template. Release modules handle installation
-recovery through `release/module/service.sh`, which calls `u30setup boot` before
-normal saved-state startup. Ports also need to provide this recovery stage.
+[release/rules.json](../../release/rules.json) pins the three MRS files separately. The build checks them before packaging and the module installs them into `cache/rules/`. Review files, manifests and digests together after any change. Keep verification enabled.
 
 ## Explicit device assumptions
 
-- Android root shell and Magisk module startup. Runtime root is
-  `/data/adb/u30pro-vpn`; module root is `/data/adb/modules/codex_u30pro_vpn`.
-- LAN bridge `br0`, subnet `192.168.0.0/24`, gateway `192.168.0.1` and already
-  enabled IPv4 forwarding.
-- SFP switch `/proc/net/sfp/enable`, with normal restoration expected to be `1`.
-  Other hardware, firmware or baseline values require a fresh review.
-- TUN `U30VPN`, route table `20131`, rule priorities `9490` and `9491`, and the
-  dedicated firewall chains named in source. Establish ownership and absence
-  of conflicts before integration.
-- Compatible `ip`, `iptables`, `ip6tables`, `stat`, `sha256sum`, `nohup`,
-  `setsid`, `timeout` and other commands used in source.
-- Root-private runtime, cache, log and web-management directories; configuration,
-  provider, state and keys. First installation creates empty nodes/subscription
-  and VPN off; the supervisor is used only after user configuration and enable.
-- Optional `native-ui/webbridge`, whose executable and parent directory must
-  satisfy the source's root ownership/permission checks. Release installation
-  provisions trust from the fixed APK digest and actual local UID/path. Other
-  integrations must manage their own signer/trust.
-
-The scripts use these fixed values. Review and adapt each assumption when
-porting to other firmware, hotspot models or OpenWrt.
+- Check the [device profile](../../docs/install.en.md#before-installation). Runtime root is `/data/adb/u30pro-vpn`. The module lives at `/data/adb/modules/codex_u30pro_vpn`.
+- The device uses `br0`, `192.168.0.1/24` and IPv4 forwarding. SFP uses `/proc/net/sfp/enable` with an expected value of `1` before startup and after a normal stop.
+- VPN uses TUN `U30VPN`, table 20131 and priorities 9490 and 9491. External Wi-Fi uses table 20132 and priorities 9500 and 9501. Check ownership before acting on any collision with dedicated `U30VPN` or `U30STA` chains.
+- The device needs compatible `ip`, `iptables`, `ip6tables`, `stat`, `sha256sum`, `nohup`, `setsid` and `timeout` commands. Personal Wi-Fi also depends on USB tethering, `wlan0`, stock management, WPA control and DHCP. The release excludes personal routing exceptions and system tuning.
+- Device keys, subscriptions, authentication digests and APK trust records stay local. The first installation starts with VPN off and an empty node list.
 
 ## Protection and measurements
 
-The supervisor's `healthy()` checks process identity, TUN ifindex, SFP and
-dedicated routes. It does not run node latency checks. Failure handling retains
-blocking and controlled restart; only explicit stop permits cleaning up owned
-network objects. It does not globally clean up unknown locks or objects.
+`healthy()` checks the process, TUN, SFP and routing state. After a failure, the supervisor attempts to retain blocking rules and restart the core. Protection takes time to start on a cold boot. “待检查” means blocking has not been confirmed.
 
-With [the reference configuration](../../web-manager/device/config.yaml), the
-provider has no automatic health check and `Auto` is an inner select group set
-by the manager from manual measurement results. Do not introduce periodic
-URLTest/provider checks while claiming the existing manual-only semantics.
+Both configurations use a file provider. `VPN` and `Auto` use manual selection, with `GLOBAL` pointing to `VPN`. Node tests run on request. Status refreshes do not trigger tests. Wi-Fi joins, exit checks and subscription updates can make network requests.
 
-See [Testing](../../docs/testing.en.md) for test coverage and device-validation
-records. Enabled cold boots have a window before network protection is ready;
-[Installation and recovery](../../docs/install.en.md) describes startup, deferred
-cleanup and retained private backups.
+Disable VPN before using the stock WebUI. While VPN runs, the gateway restricts LAN access to management ports 80, 443, 8080 and 8443. UFI uses 2333. See [External Wi-Fi](../../docs/usage.en.md#external-wi-fi) for credential handling before uninstall and [Testing](../../docs/testing.en.md) for pending device checks.

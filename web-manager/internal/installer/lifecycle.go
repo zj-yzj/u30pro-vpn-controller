@@ -116,14 +116,27 @@ func (e *Engine) copyPinned(src, dst string, size int64, hash string, mode os.Fi
 	return syncDirectory(filepath.Dir(e.fs.Local(dst)))
 }
 
-var runtimePayload = map[string]string{"payload/webctl": "webctl", "payload/webbridge": "native-ui/webbridge", "payload/config.yaml": "config.yaml", "payload/control.sh": "control.sh", "payload/vpn-service.sh": "vpn-service.sh"}
+var runtimePayload = map[string]string{
+	"payload/webctl":                   "webctl",
+	"payload/webbridge":                "native-ui/webbridge",
+	"payload/control.sh":               "control.sh",
+	"payload/vpn-service.sh":           "vpn-service.sh",
+	"payload/config-rule.yaml":         "config-rule.yaml",
+	"payload/config-global.yaml":       "config-global.yaml",
+	"payload/rules/cn-domain.mrs":      "cache/rules/cn-domain.mrs",
+	"payload/rules/cn-ip.mrs":          "cache/rules/cn-ip.mrs",
+	"payload/rules/private-domain.mrs": "cache/rules/private-domain.mrs",
+}
+
+// Parents must precede their children during installation and ownership checks.
+var runtimeDirs = []string{"web", "cache", "cache/rules", "log", "runtime", "native-ui"}
 
 func bootstrapManager(base string) error { m := manager.New(); m.Base = base; return m.Bootstrap() }
 func (e *Engine) verifyRuntime(root string, m Manifest, j journal) error {
 	if err := e.ownerAt(root, j); err != nil {
 		return err
 	}
-	for _, dir := range []string{"web", "cache", "runtime", "log", "native-ui"} {
+	for _, dir := range runtimeDirs {
 		if !e.fs.Safe(root+"/"+dir, 0700, true) {
 			return problem("unsafe_storage")
 		}
@@ -180,7 +193,7 @@ func (e *Engine) stageRuntime(module string, m Manifest, j journal) error {
 	if err := e.ownerAt(stageRoot, j); err != nil {
 		return err
 	}
-	for _, dir := range []string{"web", "cache", "log", "runtime", "native-ui"} {
+	for _, dir := range runtimeDirs {
 		if err := e.mkdir(stageRoot + "/" + dir); err != nil {
 			return err
 		}
@@ -231,9 +244,9 @@ func validAPKPath(p string) bool {
 	return strings.HasPrefix(p, "/data/app/") && strings.HasSuffix(p, "/base.apk") && filepath.ToSlash(filepath.Clean(p)) == p && !strings.ContainsAny(p, "\x00\r\n\t \\") && len(strings.Split(p, "/")) >= 5
 }
 func (e *Engine) packageIdentity(ctx context.Context, expected string) (trust, bool, error) {
-	out, err := e.run(ctx, "/system/bin/cmd", "package", "list", "packages", "-U", PackageName)
+	out, err := e.controllerPackageLine(ctx)
 	if err != nil {
-		return trust{}, false, problem("pm_unavailable")
+		return trust{}, false, err
 	}
 	if out == "" {
 		return trust{}, false, nil

@@ -2,13 +2,15 @@
 
 [简体中文](install.md) · [Device preparation](setup.en.md) · [Project home](../README.en.md) · [Usage](usage.en.md) · [FAQ](faq.en.md)
 
-For **v1.3.0**, choose the Magisk ZIP or the Android installer APK. Both install the same module on the U30 Pro. Magisk and UFI-TOOLS must already be working; this release prepares a fresh installation and does not upgrade an existing alpha or private deployment.
+**v2.2.0-rc.1 is a prerelease for fresh installations on rooted U30 Pro B23 devices only.** Choose either the Magisk ZIP or the Android installer APK. Both install the same module. Keep any existing installation in place. This release has no in-place upgrade, signer migration or configuration migration path.
+
+Fresh installation, connectivity and removal on hardware remain unverified. Earlier personal deployments are historical evidence only. See [Testing](testing.en.md).
 
 If the device is not rooted or UFI is not installed, start with [Device preparation to working VPN](setup.en.md), which includes the B23 rooting record and UFI setup.
 
 ## Before installation
 
-Check that your device matches this profile:
+Check the following profile before opening either installer. **Magisk can replace a pending module with the same ID before the ZIP runs its checks.** Stop if you already have the module installed or staged.
 
 | Item | Required profile |
 | --- | --- |
@@ -20,11 +22,11 @@ Check that your device matches this profile:
 | Hotspot network | `br0`, `192.168.0.1/24`, IPv4 forwarding enabled, SFP baseline `1` |
 | Initial state | No existing project runtime, module, same-package control app or conflicting reserved network objects |
 | Web interface | Existing UFI-TOOLS with working login and authenticated root API |
-| Connection and storage | The U30 Pro can reach official GitHub release assets and passes the installer's space checks |
+| Core and storage | The U30 Pro can read the [preloaded core](#mihomo-core) or reach official GitHub release assets. The installer also checks free space. |
 
 The installer checks this profile and does not obtain root, flash firmware or lower SELinux enforcement. Other firmware, KernelSU, APatch, other hotspots and OpenWrt need separate integration. Keep your usual device-management and recovery access available.
 
-The Magisk version code is a minimum check, not an upgrade recommendation. The [B23 rooting bundle documented here](root-b23.en.md) specifies its bundled `28103`; complete that environment's repair and reboot checks first.
+The installer checks a minimum Magisk version. The [historical B23 bundle](root-b23.en.md) specifies its matching `28103`. Complete that environment’s repair and reboot checks before continuing.
 
 <details>
 <summary>Existing installations and Magisk staging</summary>
@@ -37,40 +39,49 @@ For manual ZIP installation, Magisk can replace same-ID staged content before th
 
 ## Files to download
 
-Open the [v1.3.0 Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) and download from **Assets**:
+Use matching files from **Assets** on the [v2.2.0-rc.1 prerelease page](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1).
 
 | File | Purpose |
 | --- | --- |
-| `U30ProVPN-1.3.0-Magisk.zip` | Install through Magisk on the U30 Pro |
-| `U30ProVPN-1.3.0-Installer.apk` | Android entry on the U30 Pro, containing the same ZIP |
-| `U30ProVPN.txt` | Import into UFI to enter your first subscription |
-| `SHA256SUMS` | Checksums for the downloads |
+| [`U30ProVPN-2.2.0-rc.1-Magisk.zip`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN-2.2.0-rc.1-Magisk.zip) | Install through Magisk on the U30 Pro |
+| [`U30ProVPN-2.2.0-rc.1-Installer.apk`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN-2.2.0-rc.1-Installer.apk) | Android entry on the U30 Pro, containing the same ZIP |
+| [`U30ProVPN.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN.txt) | Import into UFI to enter your first subscription |
+| [`SHA256SUMS`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/SHA256SUMS) | Checksums for the downloads |
 
-Choose one installation package and download the plugin. Compare the package's SHA-256 with `SHA256SUMS` from the same Release; in PowerShell use `Get-FileHash -Algorithm SHA256 -LiteralPath "downloaded-file"`. The Release also includes `APK-CERTIFICATE.txt` and `release-manifest.json` for signature and build details. GitHub's **Source code** archives are source snapshots, not installable modules.
+Download one installer, the plugin and `SHA256SUMS`. Compare both downloads against the checksum list using `Get-FileHash -Algorithm SHA256 -LiteralPath "downloaded-file"` in PowerShell. [`APK-CERTIFICATE.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/APK-CERTIFICATE.txt) and [`release-manifest.json`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/release-manifest.json) provide signer and build details. GitHub’s automatic **Source code** archives contain source files only.
 
-## The core is downloaded online
+<a id="the-core-is-downloaded-online"></a>
 
-During preparation, the device downloads `mihomo-android-arm64-v8-v1.19.32.gz` from the [official Mihomo v1.19.32 Release](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.32). The download is about **21.9 MB**, expanding to about **64.0 MB**. Neither the ZIP nor the APK bundles the core, so first installation needs the U30 Pro's own Internet connection.
+## Mihomo core
+
+Neither installer bundles Mihomo. Both check the U30 Pro’s shared storage first. **Offline preparation covers the core only.** Subscription downloads and node traffic still require connectivity.
+
+| Option | Before installing the module |
+| --- | --- |
+| Offline or no GitHub access on the U30 Pro | Download the [official Mihomo gzip file](https://github.com/MetaCubeX/mihomo/releases/download/v1.19.32/mihomo-android-arm64-v8-v1.19.32.gz) and check its hash below. Keep the original name and compressed format. Copy it to `/sdcard/Download/mihomo-android-arm64-v8-v1.19.32.gz` on the **U30 Pro**. |
+| Online | Ensure that the device can reach [Mihomo v1.19.32 on GitHub](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.32) and IPv4 DNS `223.5.5.5:53`. The download is about **21.9 MB**. |
+
+A missing file or restricted read access triggers an online download attempt. **A readable local file that fails verification stops installation** (`offline_core_invalid`). Check the filename, size and SHA-256 and obtain the correct file from the upstream release before retrying.
 
 <details>
 <summary>Download verification and network details</summary>
 
-The root helper verifies TLS and the compressed and decompressed sizes and SHA-256 values:
+The root helper checks the size and SHA-256 of both the compressed and decompressed bytes. Online downloads also require valid TLS.
 
 | Content | Bytes | SHA-256 |
 | --- | ---: | --- |
 | gzip download | `21866463` | `42b1f2be8702484d3ae6238daab392622f54bd0d264966700f1f28f52596e326` |
 | Executable | `64045272` | `bb9afbd48717f92d59e07da35fb694b83d40d6edb63eb9033c2ee4174137d195` |
 
-Upstream addresses are resolved through IPv4 DNS `223.5.5.5:53`. That service and the GitHub download path must be reachable over the existing connection. A failed download, TLS check, digest or space check stops preparation. Keep the official download and verification enabled.
+The core must match the release pins regardless of the source. Keep enough space for the compressed file, expanded executable and installation staging.
 
 </details>
 
 ## Route 1: Magisk ZIP
 
-1. Transfer `U30ProVPN-1.3.0-Magisk.zip` to the **U30 Pro itself**.
+1. Transfer `U30ProVPN-2.2.0-rc.1-Magisk.zip` to the **U30 Pro itself**.
 2. In Magisk, open **Modules**, install from local storage and select the ZIP.
-3. Wait for preparation and the core download to finish. When Magisk confirms staging, reboot.
+3. Wait for the core check to finish. When Magisk confirms staging, reboot.
 4. After startup, use the module card's **Action** to open “VPN 控制”. Allow initialization to finish if it is not ready yet.
 5. Confirm **VPN off, no nodes and no saved subscription**, then continue below.
 
@@ -78,7 +89,7 @@ Upstream addresses are resolved through IPv4 DNS `223.5.5.5:53`. That service an
 
 Install this APK on the **U30 Pro**, using your usual device-management method.
 
-1. Install `U30ProVPN-1.3.0-Installer.apk` and open “U30 Pro VPN 安装”.
+1. Install `U30ProVPN-2.2.0-rc.1-Installer.apk` and open “U30 Pro VPN 安装”.
 2. Tap **安装模块** (Install module) and approve its root request in Magisk.
 3. Wait for confirmed staging, then tap **现在重启** (Reboot now), or reboot later yourself.
 4. After reboot, reopen the installer and tap **打开控制** (Open control), or use the Magisk module's Action.
@@ -90,25 +101,27 @@ Install this APK on the **U30 Pro**, using your usual device-management method.
 With the U30 Pro selected as your ADB target, run from the download directory:
 
 ```sh
-adb install "U30ProVPN-1.3.0-Installer.apk"
+adb install "U30ProVPN-2.2.0-rc.1-Installer.apk"
 adb shell am start --user 0 -n com.codex.u30vpn.installer/.MainActivity
 ```
 
 Select the correct target first if multiple devices are connected. The installer package is `com.codex.u30vpn.installer`; the everyday controller is `com.codex.u30vpn`. ADB transfers and opens the installer; module installation still needs Magisk and root consent on the U30 Pro.
 
-The installer verifies its embedded ZIP and calls `magisk --install-module`. It has no `INTERNET` permission; the root helper downloads the core. Reboot is explicit. If the result times out or is unknown, inspect Magisk's module state before retrying: a lost result does not mean installation rolled back.
+The installer verifies the embedded ZIP and calls `magisk --install-module`. It has no `INTERNET` permission. The root helper reads the preloaded core or downloads it. If the result times out or is unknown, inspect Magisk before retrying. Installation may still be in progress.
 
 </details>
 
 ## Enter your first subscription and enable VPN
 
-1. Connect a phone or computer to the U30 Pro network and log into your existing UFI-TOOLS.
+1. Connect a trusted computer or phone to your U30 Pro and sign in to [UFI](http://192.168.0.1:2333/). Check its root functions.
 2. Use **插件功能 → 添加插件(.txt文件) → 提交** (Plugins → Add .txt plugin → Submit) to import `U30ProVPN.txt`.
-3. Open the VPN plugin's Subscription tab, enter your own HTTPS subscription URL and choose **Save and update**.
-4. Wait for nodes to appear. Saving the first subscription keeps VPN off.
-5. Enable VPN from the web panel or round-screen app, wait for the running state, then check DNS and HTTPS from a hotspot client.
+3. Open Subscription, enter your own HTTPS URL on port 443 or 8443 and tap “保存并更新” (Save and update).
+4. Wait for the nodes to appear. VPN remains off and Rule mode is selected by default.
+5. Pick a node and enable VPN. Wait for the running state, then check the exit, DNS and HTTPS from a client. You can select a different node for Global mode.
 
-The round-screen Subscription page can update a saved URL; use UFI to add or change it. Once VPN is running, use Nodes → Refresh for a full manual latency test, or swipe an ordinary node left and tap Test. See [Usage](usage.en.md) for the controls.
+Add or change the URL through UFI. The round screen can update a saved URL. Tap “节点 → 测速” on the round screen or “手动测速” on the web for a full latency check. Swipe a single node left and tap “测速” to check just that node. Web Refresh only reads existing results.
+
+While VPN runs, LAN access to stock WebUI ports 80, 443, 8080 and 8443 is restricted. UFI stays on port 2333. Basic VPN controls do not need a stock password saved in the plugin. For hotspot controls and personal Wi-Fi, first confirm trusted USB access to UFI, then follow [External Wi-Fi](usage.en.md#external-wi-fi).
 
 ## Round-screen shortcut
 
@@ -129,17 +142,19 @@ An interrupted same-release installation resumes only a verifiable transaction o
 
 Magisk's disable setting controls later module startup; it need not stop a gateway already running. Disable VPN and check stock connectivity before disabling or removing the module.
 
-Everyday use has been tested on the author's U30 Pro. A complete clean-device installation, power-loss recovery and uninstall still need separate checks; see [Testing](testing.en.md).
+See [Testing](testing.en.md) for the scope of this release candidate and the status of device checks.
 
 </details>
 
 ## Uninstalling and retained data
 
-Disable VPN, confirm stock connectivity from hotspot clients, then remove the module in Magisk and reboot as prompted. Removing only an APK leaves the module installed.
+1. If you have used external Wi-Fi, keep USB connected. Open “外接 Wi-Fi” in UFI. Saved networks appear in external mode. Tap “移除” (Remove) for each network you want forgotten and refresh to confirm. Uninstall does not erase saved Wi-Fi networks automatically.
+2. If still in external or USB-only mode, tap “切回 5G + 恢复热点” (Return to cellular and restore the hotspot). Confirm that external mode is off and the hotspot is on. If you saved a stock admin password, tap “清除已保存信息” (Clear saved information). This clears the plugin’s authentication digest and leaves your stock password unchanged.
+3. Disable VPN and check stock client connectivity. Remove the module in Magisk and reboot as prompted. Removing an APK alone leaves the module installed. Remove the UFI plugin separately if desired.
 
-Uninstall retains private runtime data in a root-private backup, including possible subscription URLs, credentials, state and keys. Keep it private. Cleanup touches only objects whose project ownership it can verify and removes the control APK only when its identity matches this release.
+The installer retains a root-private backup that may include the subscription URL, credentials, keys, state and any remaining stock authentication digest. Keep it private. Cleanup removes only verified project objects and the matching control APK.
 
-If teardown reports **cleanup deferred**, preserve the data and recovery access. Cleanup still needs to finish; the manual recovery section below covers a module directory already removed by Magisk.
+For **cleanup deferred**, preserve runtime files, the installation journal, private backups and recovery access. `wifi_sta_active` indicates external Wi-Fi objects are still present. Exit external mode first and check for conflicts with other software. Android package and networking services may also need time to start. If Magisk already removed the module directory, see manual recovery below.
 
 ## Installation troubleshooting
 
@@ -147,7 +162,7 @@ If teardown reports **cleanup deferred**, preserve the data and recovery access.
 | --- | --- |
 | Device, firmware, Magisk or SELinux mismatch | Check the required profile; preserve the current settings |
 | Existing runtime, module, app or network objects | Preserve them and review the existing deployment |
-| Core download, TLS, checksum or space failure | Check the device's own connection, DNS `223.5.5.5:53`, clock and free space |
+| Core preparation, TLS, checksum or space failure | Confirm the local gzip filename, size and hash. For online downloads, also check the device’s connection, DNS `223.5.5.5:53`, clock and free space. |
 | Root denied | Check Magisk and approve this installation's request on the U30 Pro |
 | Installer timed out or result is unknown | Inspect Magisk's module state before retrying |
 | Controller or local service unavailable after reboot | Allow startup to finish, then check that the module is enabled |

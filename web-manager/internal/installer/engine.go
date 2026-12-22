@@ -155,27 +155,8 @@ func (e *Engine) profile(ctx context.Context, needPM bool) error {
 	return nil
 }
 func (e *Engine) networkAbsent(ctx context.Context) error {
-	rules, err := e.run(ctx, "/system/bin/ip", "-4", "rule", "show")
-	if err != nil || !strings.Contains(rules, "lookup local") {
-		return problem("network_unavailable")
-	}
-	for _, line := range strings.Split(rules, "\n") {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "9490:") || strings.HasPrefix(line, "9491:") {
-			return problem("network_collision")
-		}
-	}
-	routes, err := e.run(ctx, "/system/bin/ip", "-4", "route", "show", "table", "all")
-	if err != nil {
-		return problem("network_unavailable")
-	}
-	for _, line := range strings.Split(routes, "\n") {
-		fields := strings.Fields(line)
-		for i := 0; i+1 < len(fields); i++ {
-			if fields[i] == "table" && fields[i+1] == "20131" {
-				return problem("network_collision")
-			}
-		}
+	if err := e.checkNetworkObjects(ctx, false); err != nil {
+		return err
 	}
 	links, err := e.run(ctx, "/system/bin/ip", "link", "show")
 	if err != nil {
@@ -187,7 +168,68 @@ func (e *Engine) networkAbsent(ctx context.Context) error {
 			return problem("network_collision")
 		}
 	}
-	reserved := map[string]bool{"U30VPN4FORWARD": true, "U30VPN6FORWARD": true, "U30VPND4NAT": true, "U30VPNI4INPUT": true, "U30VPNI6INPUT": true}
+	sfp, err := e.read("/proc/net/sfp/enable", 16)
+	if err != nil || strings.TrimSpace(string(sfp)) != "1" {
+		return problem("network_collision")
+	}
+	return nil
+}
+
+// While uninstalling, check for a live external Wi-Fi session before
+// stopping the bridge or the VPN. A matching rule is a collision, not
+// authority to flush the route table or terminate the system supplicant.
+func (e *Engine) checkNetworkObjects(ctx context.Context, staOnly bool) error {
+	rules, err := e.run(ctx, "/system/bin/ip", "-4", "rule", "show")
+	if err != nil {
+		return problem("network_unavailable")
+	}
+	hasLocal := false
+	reservedTable := func(id string) bool { return id == "20132" || (!staOnly && id == "20131") }
+	for _, line := range strings.Split(rules, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		pref := fields[0]
+		if pref == "9500:" || pref == "9501:" || (!staOnly && (pref == "9490:" || pref == "9491:")) {
+			return problem("network_collision")
+		}
+		for i := 1; i+1 < len(fields); i++ {
+			if fields[i] != "lookup" && fields[i] != "table" {
+				continue
+			}
+			if reservedTable(fields[i+1]) {
+				return problem("network_collision")
+			}
+			if pref == "0:" && fields[i] == "lookup" && fields[i+1] == "local" {
+				hasLocal = true
+			}
+		}
+	}
+	if !hasLocal {
+		return problem("network_unavailable")
+	}
+	routes, err := e.run(ctx, "/system/bin/ip", "-4", "route", "show", "table", "all")
+	if err != nil {
+		return problem("network_unavailable")
+	}
+	for _, line := range strings.Split(routes, "\n") {
+		fields := strings.Fields(line)
+		for i := 0; i+1 < len(fields); i++ {
+			if fields[i] == "table" && reservedTable(fields[i+1]) {
+				return problem("network_collision")
+			}
+		}
+	}
+	reserved := map[string]bool{
+		"U30STA_INPUT": true, "U30STA6_INPUT": true, "U30STA_FORWARD": true,
+		"U30STA_NAT": true, "U30STA_DNAT": true, "U30STA_DNS_OUT": true, "U30STA_DNS_BLK": true,
+	}
+	if !staOnly {
+		for _, name := range []string{"U30VPN4FORWARD", "U30VPN6FORWARD", "U30VPND4NAT", "U30VPNI4INPUT", "U30VPNI6INPUT", "U30VPNO4OUTPUT", "U30VPNO6OUTPUT"} {
+			reserved[name] = true
+		}
+	}
 	for _, spec := range [][2]string{{"iptables", "filter"}, {"ip6tables", "filter"}, {"iptables", "nat"}} {
 		snapshot, err := e.run(ctx, "/system/bin/"+spec[0], "-w", "1", "-t", spec[1], "-S")
 		if err != nil {
@@ -205,16 +247,12 @@ func (e *Engine) networkAbsent(ctx context.Context) error {
 				}
 			}
 		}
-		if spec[1] == "filter" && (!policies["INPUT"] || !policies["FORWARD"]) {
+		if !policies["OUTPUT"] || (spec[1] == "filter" && (!policies["INPUT"] || !policies["FORWARD"])) {
 			return problem("network_unavailable")
 		}
-		if spec[1] == "nat" && !policies["PREROUTING"] {
+		if spec[1] == "nat" && (!policies["PREROUTING"] || !policies["POSTROUTING"]) {
 			return problem("network_unavailable")
 		}
-	}
-	sfp, err := e.read("/proc/net/sfp/enable", 16)
-	if err != nil || strings.TrimSpace(string(sfp)) != "1" {
-		return problem("network_collision")
 	}
 	return nil
 }
@@ -249,12 +287,45 @@ func (e *Engine) networkProfile(ctx context.Context) error {
 	}
 	return nil
 }
-func (e *Engine) packageAbsent(ctx context.Context) error {
+
+// Android's package name filter is a substring search. In particular, the
+// separate installer also matches the controller query. Validate each row
+// before selecting the exact controller; ambiguous results must fail closed.
+func (e *Engine) controllerPackageLine(ctx context.Context) (string, error) {
 	out, err := e.run(ctx, "/system/bin/cmd", "package", "list", "packages", "-U", PackageName)
 	if err != nil {
-		return problem("pm_unavailable")
+		return "", problem("pm_unavailable")
 	}
-	if out != "" {
+	var found string
+	for _, line := range strings.Split(out, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		if len(fields) != 2 || !strings.HasPrefix(fields[0], "package:") ||
+			!strings.Contains(fields[0], PackageName) || !strings.HasPrefix(fields[1], "uid:") {
+			return "", problem("package_mismatch")
+		}
+		rawUID := strings.TrimPrefix(fields[1], "uid:")
+		uid, err := strconv.ParseUint(rawUID, 10, 31)
+		if err != nil || strconv.FormatUint(uid, 10) != rawUID {
+			return "", problem("package_mismatch")
+		}
+		if fields[0] == "package:"+PackageName {
+			if found != "" {
+				return "", problem("package_mismatch")
+			}
+			found = fields[0] + " " + fields[1]
+		}
+	}
+	return found, nil
+}
+func (e *Engine) packageAbsent(ctx context.Context) error {
+	line, err := e.controllerPackageLine(ctx)
+	if err != nil {
+		return err
+	}
+	if line != "" {
 		return problem("existing_package")
 	}
 	return nil
@@ -332,6 +403,10 @@ func (e *Engine) Prepare(ctx context.Context, module string) (Result, error) {
 		if e.exists(target) {
 			if !e.fs.Safe(target, 0700, false) || verifyFile(e.fs.Local(target), e.core.RawBytes, e.core.RawSHA256) != nil {
 				return Result{}, problem("not_prepared")
+			}
+		} else if found, localErr := loadOfflineCore(e.fs.Local(offlineCorePath), e.core, e.fs.Local(target)); found {
+			if localErr != nil {
+				return Result{}, localErr
 			}
 		} else {
 			client := e.client

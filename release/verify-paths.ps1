@@ -1,3 +1,12 @@
+function Get-SigningCertificateDigest([string[]]$Lines) {
+    $digests=@(foreach ($line in $Lines) {
+        if ($line -match '^Signer #\d+ certificate SHA-256 digest:\s*([0-9a-f]{64})\s*$') {
+            $Matches[1].ToLowerInvariant()
+        }
+    })
+    if ($digests.Count -ne 1) { throw 'Expected one APK signing certificate fingerprint.' }
+    return $digests[0]
+}
 function Assert-SafeRelativePath([string]$Name) {
     if (!$Name -or $Name.Contains('\') -or $Name.StartsWith('/') -or $Name -cnotmatch '^[A-Za-z0-9_.\-/]+$') { throw 'Unsafe ZIP path.' }
     foreach ($segment in $Name.Split('/')) { if ($segment -in @('','.','..')) { throw 'Unsafe ZIP path segment.' } }

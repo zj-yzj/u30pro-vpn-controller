@@ -84,7 +84,14 @@ func (m *Manager) readState() (State, error) {
 	if err != nil || json.Unmarshal(b, &s) != nil || s.Schema != 1 || (s.SelectedID != "Auto" && !stableID.MatchString(s.SelectedID)) {
 		return s, fail("not_initialized")
 	}
+	if s.RoutingMode != "" && s.RoutingMode != ModeRule && s.RoutingMode != ModeGlobal {
+		return s, fail("not_initialized")
+	}
+	s.RoutingMode = normalizeMode(s.RoutingMode)
 	return s, nil
+}
+func (m *Manager) syncModeFile(mode string) error {
+	return atomicWrite(m.webPath("routing-mode"), []byte(normalizeMode(mode)+"\n"), 0600)
 }
 func (m *Manager) writeState(s State) error {
 	b, err := json.Marshal(s)

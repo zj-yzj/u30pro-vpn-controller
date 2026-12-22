@@ -2,11 +2,34 @@
 
 [English](testing.en.md) · [项目首页](../README.md) · [构建说明](building.md)
 
-## 实机使用
+## v2.2.0-rc.1 候选版
 
-项目已在自用 U30 Pro 上测试，日常使用正常。这是当前设备的使用结果；其他固件、全新设备安装、断电恢复和完整卸载仍需分别验证。
+**验证止于主机与模拟安装。** 尚未用这份候选包在空白 B23 设备上完成全新安装、重启、真实联网、断电恢复或卸载。以前版本的自用记录仅作参考。
 
-适配条件和安装方法见[安装说明](install.md)。安装新设备时，建议检查客户端联网、VPN 关闭后的原厂联网，以及重启后的设置恢复。
+| 检查 | 结果 |
+| --- | --- |
+| Windows 主机上的 Go 常规与 diagnostic 测试 | 通过。各跳过一项只适用于 POSIX 的文件权限测试 `TestBootstrapRejectsUnsafeProductionFileModes` |
+| Go vet 和 Linux/arm64 交叉编译 | 通过 |
+| 安装器 | 37 项核心检查及进程超时、输出限制测试通过 |
+| 控制应用 | 加密请求、左滑手势和 240 × 240 圆屏几何检查通过 |
+| 网页插件 | 15 项逻辑测试与本地 HTTP 预览通过。用模拟数据走通保存和清除认证、外接网络、恢复热点、订阅和模式切换 |
+| 安装入口 | 13 项模块、打包与版本测试通过。两份 APK 校验同一签名，安装器内嵌 ZIP 与单独发布的 ZIP 一致 |
+| 规则和配置 | 用 Mihomo v1.19.32 将三份公开列表重建为 MRS，逐字节比对。用 Windows 同版核心和临时目录检查双模式，分别使用空节点列表与文档示例节点 |
+| 安装模拟 | 读取实际 ZIP，验证 25 条清单记录、9 个运行文件、篡改拒绝。配合固定摘要的官方 Android 核心模拟首次准备、两次开机、初始空配置和卸载，未执行包内程序 |
+
+### 如何复验
+
+按[构建说明](building.md)生成发行包并运行校验。下列命令从仓库根目录运行，两个环境变量均指向已有的绝对文件路径。只设置第一个时检查 ZIP，两个都设置时额外模拟离线安装。
+
+~~~powershell
+$env:U30PRO_TEST_MODULE_ZIP = (Resolve-Path "$releaseOut/U30ProVPN-2.2.0-rc.1-Magisk.zip").Path
+$env:U30PRO_TEST_OFFLINE_CORE = (Resolve-Path $officialCoreGzip).Path
+go -C web-manager test ./internal/installer -run '^TestReleaseModuleZIP$' -count=1 -v
+~~~
+
+### 真机验收清单
+
+选择一台满足[设备条件](install.md)且没有旧部署的测试机。确认首次重启后 VPN 关闭、节点为空。导入测试订阅，分别检查 Wi-Fi 与 USB 客户端、两种模式的实际出口、单节点和整组手动测速、重启后设置保留。最后验证退出外接网络、恢复热点、关闭 VPN 和卸载后的原厂联网。报告只需提供版本、现象与脱敏错误码。
 
 ## v1.3.0 正式版检查
 

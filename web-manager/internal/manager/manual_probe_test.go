@@ -513,6 +513,10 @@ func TestSnapshotPrefersFixedProbeURLExtraOverMisleadingTopLevelHistory(t *testi
 			w.Write([]byte(`{"now":"manual"}`))
 		case "/providers/proxies/Subscription":
 			w.Write([]byte(`{"proxies":[{"name":"n-1111111111111111","alive":true,"history":[{"delay":12}],"extra":{"https://www.gstatic.com/generate_204":{"alive":false,"history":[{"delay":0}]}}}]}`))
+		case "/configs":
+			w.Write([]byte(`{"mode":"rule"}`))
+		case "/proxies/GLOBAL":
+			w.Write([]byte(`{"now":"VPN","all":["VPN"]}`))
 		default:
 			t.Error("snapshot started a probe")
 			w.WriteHeader(404)

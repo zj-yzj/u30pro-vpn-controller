@@ -4,7 +4,7 @@
 [ "$ARCH" = arm64 ] || abort "This release requires an arm64 U30 Pro."
 [ "$API" = 35 ] || abort "This release requires the supported Android 15 firmware."
 ui_print "U30 Pro VPN: checking this device and preparing the module."
-ui_print "The official core download requires an Internet connection."
+ui_print "Checking for the pinned Mihomo archive in Download. Otherwise an Internet connection is required."
 set_perm_recursive "$MODPATH" 0 0 0700 0600
 set_perm "$MODPATH/customize.sh" 0 0 0700
 set_perm "$MODPATH/u30setup" 0 0 0700

@@ -2,14 +2,23 @@
 import {readdir, readFile, lstat} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
 import {inflateSync} from 'node:zlib';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ruleDigests = JSON.parse(await readFile(path.join(root,'release/rules.json'),'utf8'));
+const rulePaths = new Map(['cn-domain.mrs','cn-ip.mrs','private-domain.mrs'].map(n=>['web-manager/device/rules/'+n,ruleDigests[n]]));
+const sourceDigests = {
+  'cn-domain':'703c706f925afa756a404136ce2cbea856763969d241280ce55345519dc9332f',
+  'cn-ip':'a7cb40d7e3082bef6d33f8c3bb2039e3b210c119b456e3ab0bb18879c5d5af52',
+  'private-domain':'db9b2da8d7e90f09e183dcde096f72adaacd8de21e0f09d364b413085ecb7b57'
+};
+for(const [id,digest] of Object.entries(sourceDigests)) rulePaths.set('third_party/rule-source/'+id+'.list',digest);
 const findings = [];
 let files = 0;
 let bytes = 0;
 const blockedDirs = /^(?:private|inspection|tools|tools-cache|node_modules|build|dist|\.signing|\.cache|upstream-.+|reader-.+)$/i;
-const blockedFiles = /(?:\.(?:p12|pfx|jks|keystore|key|pem|apk|aab|class|dex|exe|dll|so|zip|bin|log)$|^(?:provider\.yaml|state\.json|trust\.json|\.env(?:\..*)?)$)/i;
+const blockedFiles = /(?:^(?:zte-web-auth|zte-web-pwd|campus-exempt\.conf|wpa\.conf|job-request\.json|lease\.env)$|\.(?:tgz|tar|gz|idsig)$|\.(?:p12|pfx|jks|keystore|key|pem|apk|aab|class|dex|exe|dll|so|zip|bin|log)$|^(?:provider\.yaml|state\.json|trust\.json|\.env(?:\..*)?)$)/i;
 const generated = new Set(['U30ProVPN.txt', 'preview-bundle.js', 'build-manifest.json']);
 const textExtension = /\.(?:go|java|mjs|js|css|html|md|json|sum|mod|ps1|yaml|yml|xml|txt|sh|in)$/i;
 const reviewedTextFiles = new Set(['support/b23-backup/expected-sizes.example.csv']);
@@ -20,9 +29,17 @@ const exampleHost = hostname => /(?:^|\.)(?:example|test|invalid|localhost)$/.te
   || /^(?:.+\.)?example\.(?:com|net|org)$/.test(hostname);
 
 function scanText(rel, source) {
+  if (/^(?:web-manager\/internal\/manager|web-manager\/ui|gateway\/reference)\//.test(rel)) {
+    source.split(/\r?\n/).forEach((line,i)=>{
+      if (/\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2[0-9]|3[01]))\.\d{1,3}\.\d{1,3}\b/.test(line) && /(?:\bserver\s*[:=]|\bdns=|\bip=|\brouter=|\bip_address=|--to-destination\s+\d)/.test(line)) report(rel,i+1,"private_network_example");
+    });
+  }
   if (source.includes('\0')) report(rel, 0, 'binary_content');
   const lines = source.split(/\r?\n/);
   lines.forEach((line, index) => {
+    if (/\b(?:zteWebDefaultPwd|devicePassword|defaultPassword|CAMPUS_IP|CAMPUS_PORT)\s*[:=]+\s*["']?[^\s"'\$]/i.test(line)) report(rel,index+1,'device_specific_configuration');
+    if (/\b(?:github_pat_[\w]{30,}|gh[pousr]_[a-zA-Z0-9]{30,})\b/.test(line)) report(rel,index+1,'access_token');
+    if (/\b[\w.+-]+@[\w.-]+\.edu\.cn\b/i.test(line)) report(rel,index+1,'personal_education_account');
     if (/[A-Z]:[\\/]Users[\\/][^\\/\s]+/i.test(line)) report(rel, index + 1, 'personal_windows_path');
     if (/BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY/.test(line)
         && /^[A-Za-z0-9+/=]{32,}$/.test((lines[index + 1] || '').trim())) {
@@ -190,6 +207,11 @@ async function visit(directory, relative = '') {
     bytes += stat.size;
     if (!stat.isFile()) { report(rel, 0, 'non_regular_file'); continue; }
     if (blockedFiles.test(entry.name) || generated.has(entry.name)) report(rel, 0, 'sensitive_or_generated_file');
+    if (rulePaths.has(rel)) {
+      const digest = createHash('sha256').update(await readFile(full)).digest('hex');
+      if (digest !== rulePaths.get(rel)) report(rel,0,'rule_hash_mismatch');
+      rulePaths.delete(rel); continue;
+    }
     const asset = rel.match(documentationAsset);
     if (asset) {
       const buffer = await readFile(full);
@@ -208,5 +230,6 @@ async function visit(directory, relative = '') {
 }
 
 await visit(root);
+for (const file of rulePaths.keys()) report(file,0,'missing_rule');
 console.log(JSON.stringify({ok: findings.length === 0, files, bytes, findings}, null, 2));
 if (findings.length) process.exitCode = 1;

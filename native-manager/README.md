@@ -1,31 +1,34 @@
 # U30 Pro native VPN controller
 
-Version 1.3.0 (Android version code 8) is a small Java touchscreen companion for the root-side controller in this repository. It targets the U30 Pro's physically circular 240 × 240 panel. Interactive controls fit inside a centered 164 × 164 pixel safe area.
+The v2.2.0-rc.1 prerelease (version code 13) provides the Java touchscreen companion to the on-device manager. It targets the U30 Pro's physically circular 240 × 240 panel. Interactive controls fit inside a centered 164 × 164 pixel safe area.
 
-This directory contains the everyday control app and its standalone build. The separate [Android installer](../installer-app/README.md) and Magisk ZIP provide first installation for the fixed device profile. Prepare root and Magisk first, then follow [Installation and recovery](../docs/install.en.md) ([中文](../docs/install.md)). Existing private deployments need their own upgrade procedure.
+This directory contains the everyday control app and its standalone build. The separate [Android installer](../installer-app/README.md) and Magisk ZIP provide first installation for the fixed device profile. Prepare root and Magisk first, then follow [Installation and recovery](../docs/install.en.md) ([中文](../docs/install.md)). This candidate is for fresh installations only. Keep existing deployments in place. Hardware acceptance is pending.
 
 Use Magisk's module Action or the installer's Open control button after reboot. First installation has an empty node list and VPN off. Enter your own URL through the existing UFI plugin before enabling; the circular Subscription page updates an already saved URL. The optional overlay needs separate user consent.
 
 ## On-device controls
 
-- Home: enable or disable VPN, read its actual state and current exit, and open Nodes or More.
+- Home: enable or disable VPN, check the reported state, current exit, compact battery/temperature/USB/AP telemetry, one-tap switch between Rule (`规则分流`) and Global (`全局代理`) modes, and open Nodes, Device, or More.
+- Device: inspect read-only battery/SoC temperatures and direct-power protection status, toggle the stock Wi-Fi AP or switch between 5G cellular and external Wi-Fi STA uplink (USB-guarded to prevent lockout, with one-tap return to `5G + AP`), and trigger on-demand exit connectivity diagnostics (`check-health`).
 - Nodes: tap a row to select it. Left-swipe an ordinary node to reveal its separate test button; right-swipe closes it. Only that node is tested. Auto uses the most recent complete manual measurement to prefer an exit and has no individual test button.
-- Bottom Refresh tests the whole list. Test actions require VPN to be running and never start it implicitly. Progress and delay results appear in the list.
-- More: update the subscription already saved by the root-side manager, configure the optional Home-screen shortcut, or exit. Enter a new subscription URL through the existing web manager.
+- Bottom Test tests the whole list. Test actions require VPN to be running and never start it implicitly. Progress and delay results appear in the list.
+- More: update the subscription already saved by the root-side manager, configure the optional Home-screen shortcut (whose badge reflects live state and routing mode), manually refresh status, or exit. Enter a new subscription URL through the existing web manager.
 
-External node measurements are initiated manually. Foreground refreshes and the optional shortcut poll local status; they do not initiate measurements, change a node or download a subscription. Normal VPN traffic still uses the network. Exiting the activity leaves the gateway's selected state unchanged.
+Rule mode is the default. Rule and Global retain separate manual choices. To control the hotspot, first confirm UFI access over a trusted USB data connection and save the stock admin password under “外接 Wi-Fi”. The plugin keeps an authentication digest on the device. It is not required for basic VPN use. Joining external Wi-Fi turns off the hotspot. Use the web panel to scan, connect or remove personal networks. 802.1X is unsupported. See [External Wi-Fi](../docs/usage.en.md#external-wi-fi) before uninstalling.
+
+External node measurements are initiated manually. Foreground refreshes and the optional shortcut poll local status; they do not initiate measurements, change a node or download a subscription. Manual exit checks, subscription updates, DNS checks on Wi-Fi join and normal VPN traffic use the network. Exiting the activity leaves the gateway's selected state unchanged.
 
 ## Permissions and trust
 
 The APK requests Android overlay, foreground-service, special-use foreground-service and boot-completed permissions. It has no INTERNET permission and does not request direct root access. The optional shortcut requires explicit user authorization, appears only on the unlocked factory Home screen, and hides while the screen is off or another page is focused.
 
-Commands use the local abstract Unix socket and existing encrypted request protocol. The app requires a root peer. The root-side bridge validates the caller's UID, package identity and pinned APK. A new build or signing identity needs corresponding root-side trust provisioning.
+Commands use the local abstract Unix socket and existing encrypted request protocol. The app requires a root peer. The bridge checks that Package Manager reports the controller as the only application for the trusted UID. The root-side bridge validates the caller's UID, package identity and pinned APK. A new build or signing identity needs corresponding root-side trust provisioning.
 
 Android updates require the same signing certificate as the installed app. Release signing uses a dedicated identity outside the checkout. The first installer accepts only its fixed release APK and provisions the actual UID/path plus pinned digest; it refuses unknown existing same-package apps. Coordinate later signer/APK-pin changes with the installation and recovery procedure.
 
 ## Build
 
-Requirements: PowerShell, JDK 17 or later, Android API 35 `android.jar`, and Android build-tools 35 or a compatible later version. Node.js 18 or later is optional for geometry checks. No Gradle, Maven, npm dependencies or build-time downloads are required.
+Use PowerShell 7, JDK 17 or later, Android API 35 `android.jar`, and Android build-tools 35 or a compatible later version. Node.js 18 or later is optional for geometry checks. No Gradle, Maven, npm dependencies or build-time downloads are required.
 
 With `JAVA_HOME` and `ANDROID_SDK_ROOT` set to your own JDK and SDK directories, run from this directory:
 

@@ -142,6 +142,8 @@ func TestAuthorizationRechecksPackageUIDPathAndAPKHash(t *testing.T) {
 		{"uid-reused", 10123, "package:com.codex.u30vpn uid:10124\n", "package:" + trust.APKPath + "\n", trust.APKSHA256, false},
 		{"package-substring", 10123, "package:com.codex.u30vpn.evil uid:10123\n", "package:" + trust.APKPath + "\n", trust.APKSHA256, false},
 		{"shared-uid", 10123, "package:com.codex.u30vpn uid:10123\npackage:other uid:10123\n", "package:" + trust.APKPath + "\n", trust.APKSHA256, false},
+		{"installer-only", 10123, "package:com.codex.u30vpn.installer uid:10123\n", "package:" + trust.APKPath + "\n", trust.APKSHA256, false},
+		{"installer-shared-uid", 10123, "package:com.codex.u30vpn.installer uid:10123\npackage:com.codex.u30vpn uid:10123\n", "package:" + trust.APKPath + "\n", trust.APKSHA256, false},
 		{"apk-moved", 10123, "package:com.codex.u30vpn uid:10123\n", "package:/data/app/new/base.apk\n", trust.APKSHA256, false},
 		{"split-apk", 10123, "package:com.codex.u30vpn uid:10123\n", "package:" + trust.APKPath + "\npackage:/data/app/x/split.apk\n", trust.APKSHA256, false},
 		{"apk-replaced", 10123, "package:com.codex.u30vpn uid:10123\n", "package:" + trust.APKPath + "\n", strings.Repeat("b", 64), false},
@@ -157,7 +159,7 @@ func TestAuthorizationRechecksPackageUIDPathAndAPKHash(t *testing.T) {
 				calls++
 				switch path {
 				case CmdPath:
-					if strings.Join(args, " ") != "package list packages -U "+PackageName {
+					if strings.Join(args, " ") != "package list packages -U --uid 10123" {
 						t.Fatal("unsafe cmd args")
 					}
 					return []byte(tc.uid), nil

@@ -23,3 +23,6 @@ func acquireLock(path string, wait bool) (func(), error) {
 	return lock.Unlock, nil
 }
 func detach(*exec.Cmd) {}
+func fileOwner(_ string, defaultUID, defaultGID int) (int, int) {
+	return defaultUID, defaultGID
+}

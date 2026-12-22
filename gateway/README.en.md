@@ -2,13 +2,6 @@
 
 [简体中文](README.md) · [Project home](../README.en.md)
 
-`reference/` contains the Android/Magisk gateway logic paired with this
-controller: a fixed-path control entry, a Mihomo supervisor with failure
-protection, and a native bridge/manager startup template.
+`reference/` contains the controller scripts, Mihomo supervisor and boot template for U30 Pro B23. Read the [gateway assumptions](reference/README.en.md) before adapting them.
 
-For installation, use the release ZIP or APK and follow
-[Installation and recovery](../docs/install.en.md). For development or porting,
-start with [reference/README.en.md](reference/README.en.md). The scripts require
-existing root, the specified device network layout, reserved rule and route-table
-names, private runtime directories and a separately obtained Mihomo executable.
-Do not copy and execute the reference directory directly on a hotspot.
+The `v2.2.0-rc.1` prerelease is for fresh installations only. Use the Magisk ZIP or Android installer described in [Installation and recovery](../docs/install.en.md). The installer creates a private runtime, checks the configurations and [preloaded or downloaded core](../docs/install.en.md#mihomo-core) and provisions device identity. Do not copy the templates directly to a device.

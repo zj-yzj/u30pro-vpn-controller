@@ -2,33 +2,35 @@
 
 [English](building.en.md) · [返回首页](../README.md)
 
-所有命令从仓库根目录开始；需要 Node.js/npm、Go 1.27 或兼容版本、JDK 17。Android 构建使用 Platform 35 与 Build Tools 35，工具链由使用者自行安装。
+从仓库根目录开始。准备 Node.js 18+、npm、Go 1.27、PowerShell 7、JDK 17、Android Platform 35 和 Build Tools 35。构建者自行提供 SDK 和签名材料。
 
-只想安装的用户直接使用 [v1.3.0 Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) 和[安装说明](install.md)，无需电脑上的编译工具。
+安装用户直接查看 [v2.2.0-rc.1 预发布页](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1) 和[安装说明](install.md)。本候选版仅支持全新安装，实机验收尚未完成。
 
 ## 双入口发布构建
 
-`release/build.ps1` 要求 PowerShell 7，构建 Linux/arm64 的 `u30setup`、`webctl`、`webbridge`，签署圆屏控制 APK，渲染 supervisor 固定摘要并生成 Magisk ZIP，然后把完全相同的 ZIP 内嵌进独立安装器 APK。它不下载或打包 Mihomo 核心。
+`release/build.ps1` 构建 Linux/arm64 的 `u30setup`、`webctl` 和 `webbridge`，签署圆屏 APK，再将生成的 Magisk ZIP 原样嵌入安装器 APK。构建包包含两份模式配置和三份本地 MRS 规则。规则摘要固定在 `release/rules.json`，Mihomo 核心单独提供，安装时从[设备本地或上游](install.md#mihomo-核心)获取并核验。
 
-先把下列变量设为自己的工具路径、源码树外**全新空输出目录**，以及专用发行 keystore、密码文件与 alias：
+先用 `npm ci` 安装锁定依赖，也可将 `U30PRO_NODE_RUNTIME` 指向源码树外已安装依赖的 npm 项目目录。准备干净的 Git 工作区、工具路径、源码树外的**全新空输出目录**和专用发行 keystore、密码文件与 alias，设置下列变量后执行。
 
 ```powershell
 ./release/build.ps1 -Go $goExe -JavaHome $jdkHome -AndroidJar $androidJar `
   -BuildTools $buildTools -OutputDir $releaseOut -Keystore $releaseKeystore `
   -KeystorePasswordFile $passwordFile -KeyAlias $keyAlias
+./release/verify.ps1 -Assets $releaseOut
 ```
 
-Node 可用 `-Node` 显式指定；已在源码树外安装固定 Forge 依赖时，可设置 `U30PRO_NODE_RUNTIME`。Android 工具链和发行签名由构建者提供。发行身份应与开发设备隔离、在后续发行中复用并妥善备份；私钥和密码保存在源码树外。
+`-Node` 可指定 Node.js 路径。校验脚本会拒绝带有未提交修改的构建记录。自签构建可用 `-ExpectedCertificateSHA256` 传入预先从可信签名材料核对的证书指纹。请另用 Android Build Tools 的 `apksigner verify --print-certs` 核验两份 APK 的签名。妥善备份发行身份，私钥和密码保存在仓库外。
 
-上传文件仅为 `U30ProVPN-1.3.0-Magisk.zip`、`U30ProVPN-1.3.0-Installer.apk`、`U30ProVPN.txt`、`APK-CERTIFICATE.txt`、`release-manifest.json`、`SHA256SUMS`。输出中的 `work/` 是构建中间目录，不是待上传资产。`installer-app/build.ps1` 可单独使用 `-ModuleZip` 编译安装器，参数与主机测试见[安装器说明](../installer-app/README.md)。
+上传文件仅为 `U30ProVPN-2.2.0-rc.1-Magisk.zip`、`U30ProVPN-2.2.0-rc.1-Installer.apk`、`U30ProVPN.txt`、`APK-CERTIFICATE.txt`、`release-manifest.json`、`SHA256SUMS`。请将 `work/` 中的中间文件留在本地。`installer-app/build.ps1` 可单独使用 `-ModuleZip` 编译安装器，参数与主机测试见[安装器说明](../installer-app/README.md)。
 
-发布前核对产物摘要、APK 签名和内嵌 ZIP 一致性，并在 Release 说明中记录测试结果与跳过项。项目的主机测试和设备验证范围见[测试与设备验证](testing.md)。
+发布前核对 `release-manifest.json` 中的源码提交、双配置和三份规则摘要。确认内嵌 ZIP 与外部模块一致。发布说明应列出本次测试结果及跳过项。主机验证与设备验收分开记录，详见[测试记录](testing.md)。
 
 ## 网页插件与离线预览
 
 ```sh
 npm ci
 npm test
+npm run test:release
 npm run build
 npm run test:preview
 ```
@@ -42,10 +44,12 @@ npm run test:preview
 ```sh
 cd web-manager
 go test -count=1 ./...
+go test -count=1 -tags diagnostic ./...
 go vet ./...
+go vet -tags diagnostic ./...
 ```
 
-设备程序使用 Linux/arm64，无需 CGO。以下是 PowerShell 示例：
+设备程序使用 Linux/arm64。使用 PowerShell 时，在 `web-manager/` 执行以下命令。
 
 ```powershell
 $env:CGO_ENABLED = '0'

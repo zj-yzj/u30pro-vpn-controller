@@ -2,11 +2,34 @@
 
 [中文](testing.md) · [Project home](../README.en.md) · [Building](building.en.md)
 
-## Device use
+## v2.2.0-rc.1 release candidate
 
-The project has been tested on my own U30 Pro and works normally in daily use. This describes that device; other firmware, a fresh-device installation, power-loss recovery and a complete uninstall still need separate checks.
+**Host checks and simulated installation only.** A clean B23 hardware install, reboot, real client traffic, power loss and uninstall still need validation. Previous personal-use results apply to older versions.
 
-See [Installation](install.en.md) for the supported setup. On a new device, check client connectivity, stock connectivity after switching VPN off, and saved settings after a reboot.
+| Check | Result |
+| --- | --- |
+| Go, standard and diagnostic suites on Windows | Passed with one POSIX-only skip in each suite, `TestBootstrapRejectsUnsafeProductionFileModes` |
+| Go vet and Linux/arm64 cross-builds | Passed |
+| Installer | 37 core checks plus process deadlines and output limits passed |
+| Round-screen app | Envelope interoperability, swipe gestures and 240 × 240 geometric bounds passed |
+| Web plugin | 15 logic tests and local HTTP preview passed. Mock browser flows covered setting and clearing credentials, joining Wi-Fi, restoring the hotspot, subscription updates and mode switching |
+| Packaging | 13 module, packaging and version tests passed. Both APKs have the same signer. The embedded module is identical to the standalone ZIP |
+| Rule data and configuration | Reproduced all three MRS files from the included lists. Parsed both configurations with Mihomo v1.19.32 for Windows using temporary paths and either an empty provider or a documentation-only node |
+| Simulated installation | Checked 25 manifest records, staged 9 runtime files and rejected a modified rule. Used the official pinned Android archive to exercise preparation, two simulated boots, empty initial settings and uninstall. No packaged program ran |
+
+### Reproduce the packaged test
+
+Follow the [build instructions](building.en.md). Set the first environment variable to check the actual module ZIP. Set both to exercise the offline installation as well. Run from the repository root.
+
+~~~powershell
+$env:U30PRO_TEST_MODULE_ZIP = (Resolve-Path "$releaseOut/U30ProVPN-2.2.0-rc.1-Magisk.zip").Path
+$env:U30PRO_TEST_OFFLINE_CORE = (Resolve-Path $officialCoreGzip).Path
+go -C web-manager test ./internal/installer -run '^TestReleaseModuleZIP$' -count=1 -v
+~~~
+
+### Hardware checklist
+
+Use a [supported device](install.en.md) with no prior deployment. Confirm VPN is off and the list empty on first boot. Import a test subscription, verify Wi-Fi and USB clients, the actual exit in both modes, manual single and group checks, then reboot and check the saved choices. Leave external Wi-Fi mode, restore the hotspot, switch off VPN and check stock connectivity after uninstall. Report only the version, symptoms and redacted error codes.
 
 ## v1.3.0 stable release checks
 

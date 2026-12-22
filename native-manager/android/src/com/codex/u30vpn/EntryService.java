@@ -14,6 +14,7 @@ import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
@@ -21,6 +22,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -34,6 +36,12 @@ import org.json.JSONObject;
 public final class EntryService extends Service {
     private static final String PREFS = "device-entry";
     private static final String CHANNEL = "vpn-device-entry";
+    private static final int BLUE = Color.rgb(22, 100, 215);
+    private static final int TEAL = Color.rgb(17, 133, 107);
+    private static final int AMBER = Color.rgb(180, 110, 12);
+    private static final int ORANGE = Color.rgb(217, 119, 6);
+    private static final int RED = Color.rgb(198, 40, 40);
+    private static final int GREY = Color.rgb(95, 111, 128);
     private static volatile boolean activityVisible;
     private static volatile EntryService liveService;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -41,6 +49,7 @@ public final class EntryService extends Service {
     private final BridgeClient bridge = new BridgeClient();
     private WindowManager windows;
     private TextView bubble;
+    private GradientDrawable bubbleBackground;
     private WindowManager.LayoutParams layout;
     private boolean attached;
     private boolean polling;
@@ -152,14 +161,48 @@ public final class EntryService extends Service {
         polling = true;
         worker.execute(() -> {
             boolean home = false;
+            int badgeColor = BLUE;
+            String badgeLabel = "VPN";
             try {
                 JSONObject state = bridge.status();
-                home = state.optBoolean("ok") && state.optBoolean("deviceHomeVisible", false);
+                if (state.optBoolean("ok")) {
+                    home = state.optBoolean("deviceHomeVisible", false);
+                    String status = state.optString("state", "");
+                    String mode = state.optString("routingMode", "rule");
+                    if ("failed_blocked".equals(status)) {
+                        badgeColor = RED;
+                        badgeLabel = "VPN\n阻断";
+                    } else if ("check_required".equals(status)) {
+                        badgeColor = ORANGE;
+                        badgeLabel = "VPN\n待检";
+                    } else if ("degraded".equals(status)) {
+                        badgeColor = AMBER;
+                        badgeLabel = "VPN\n异常";
+                    } else if ("running".equals(status)) {
+                        badgeColor = TEAL;
+                        badgeLabel = "global".equals(mode) ? "VPN\n全局" : "VPN\n规则";
+                    } else if ("busy".equals(status)) {
+                        badgeColor = BLUE;
+                        badgeLabel = "VPN\n处理";
+                    } else if ("starting".equals(status)) {
+                        badgeColor = BLUE;
+                        badgeLabel = "VPN\n启动";
+                    } else if ("stopped".equals(status)) {
+                        badgeColor = GREY;
+                        badgeLabel = "VPN\n已关";
+                    } else if ("error".equals(status)) {
+                        badgeColor = RED;
+                        badgeLabel = "VPN\n故障";
+                    }
+                }
             } catch (Exception ignored) { }
             final boolean show = home;
+            final int color = badgeColor;
+            final String label = badgeLabel;
             handler.post(() -> {
                 if (destroyed || epoch != generation) return;
                 polling = false;
+                updateBubbleAppearance(color, label);
                 if (show && mayShow()) show(); else hide();
                 handler.removeCallbacks(poll);
                 PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
@@ -168,17 +211,26 @@ public final class EntryService extends Service {
         });
     }
 
+    private void updateBubbleAppearance(int color, String label) {
+        if (bubble == null || bubbleBackground == null) return;
+        bubbleBackground.setColor(color);
+        if (!label.contentEquals(bubble.getText())) bubble.setText(label);
+    }
+
     private void prepareBubble() {
         bubble = new TextView(this);
         bubble.setText("VPN");
-        bubble.setTextSize(11);
+        bubble.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp(10));
+        bubble.setTypeface(null, Typeface.BOLD);
+        bubble.setIncludeFontPadding(false);
+        bubble.setLineSpacing(0f, 0.92f);
         bubble.setTextColor(Color.WHITE);
         bubble.setGravity(Gravity.CENTER);
         bubble.setContentDescription("打开 VPN 控制，拖动可调整位置");
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(Color.rgb(22, 100, 215));
-        background.setCornerRadius(dp(11));
-        bubble.setBackground(background);
+        bubbleBackground = new GradientDrawable();
+        bubbleBackground.setColor(BLUE);
+        bubbleBackground.setCornerRadius(dp(11));
+        bubble.setBackground(bubbleBackground);
         bubble.setElevation(dp(4));
         layout = new WindowManager.LayoutParams(dp(38), dp(38), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL

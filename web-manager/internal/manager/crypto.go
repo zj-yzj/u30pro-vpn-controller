@@ -15,6 +15,7 @@ import (
 	"os"
 	"regexp"
 	"time"
+	"unicode/utf8"
 )
 
 var stableID = regexp.MustCompile(`^n-[a-f0-9]{16,64}$`)
@@ -84,17 +85,64 @@ func Decrypt(encoded string, key *rsa.PrivateKey, now time.Time) (Request, error
 	if err != nil || len(nonce) != 16 || base64.RawURLEncoding.EncodeToString(nonce) != r.Nonce {
 		return invalid()
 	}
+	hasStaFields := r.Uplink != "" || r.RestoreAP != nil || r.SSID != "" || r.Security != "" || r.Identity != "" || r.Password != "" || r.EapMethod != "" || r.NetworkID != nil
 	switch r.Action {
+	case "set-device-password":
+		// A missing/null field must never become an unintended credential reset.
+		var value struct {
+			Password *string `json:"password"`
+		}
+		if !utf8.Valid(plain) || !exactProbeFields(plain, "v", "issuedAt", "nonce", "action", "password") ||
+			json.Unmarshal(plain, &value) != nil || value.Password == nil || !validWifiText(r.Password, 0, 256) {
+			return invalid()
+		}
 	case "set-enabled":
-		if r.Enabled == nil || r.ID != "" || r.URL != "" {
+		if hasStaFields || r.Enabled == nil || r.ID != "" || r.URL != "" || r.Mode != "" || r.CloseDirect != nil {
 			return invalid()
 		}
 	case "select":
-		if r.Enabled != nil || r.URL != "" || (r.ID != "Auto" && !stableID.MatchString(r.ID)) {
+		if hasStaFields || r.Enabled != nil || r.URL != "" || r.Mode != "" || r.CloseDirect != nil || (r.ID != "Auto" && !stableID.MatchString(r.ID)) {
 			return invalid()
 		}
 	case "update-subscription":
-		if r.Enabled != nil || r.ID != "" || len(r.URL) > 8192 {
+		if hasStaFields || r.Enabled != nil || r.ID != "" || r.Mode != "" || r.CloseDirect != nil || len(r.URL) > 8192 {
+			return invalid()
+		}
+	case "set-mode":
+		if hasStaFields || r.Enabled != nil || r.ID != "" || r.URL != "" || (r.Mode != ModeRule && r.Mode != ModeGlobal) {
+			return invalid()
+		}
+	case "set-wifi-ap":
+		if hasStaFields || r.Enabled == nil || r.ID != "" || r.URL != "" || r.Mode != "" || r.CloseDirect != nil {
+			return invalid()
+		}
+	case "set-uplink":
+		if r.Enabled != nil || r.ID != "" || r.URL != "" || r.Mode != "" || r.CloseDirect != nil ||
+			r.SSID != "" || r.Security != "" || r.Identity != "" || r.Password != "" || r.EapMethod != "" || r.NetworkID != nil ||
+			(r.Uplink != UplinkCellular && r.Uplink != UplinkWifiSTA) {
+			return invalid()
+		}
+	case "wifi-scan":
+		if !exactProbeFields(plain, "v", "issuedAt", "nonce", "action") {
+			return invalid()
+		}
+	case "wifi-connect":
+		if r.Security == "eap" {
+			return Request{}, fail("wifi_eap_unsupported")
+		}
+		if r.Enabled != nil || r.ID != "" || r.URL != "" || r.Mode != "" || r.CloseDirect != nil ||
+			r.Uplink != "" || r.RestoreAP != nil || r.NetworkID != nil ||
+			!validWifiConnectFields(r.SSID, r.Security, r.Identity, r.Password, r.EapMethod) {
+			return invalid()
+		}
+	case "wifi-forget":
+		if r.Enabled != nil || r.ID != "" || r.URL != "" || r.Mode != "" || r.CloseDirect != nil ||
+			r.Uplink != "" || r.RestoreAP != nil || r.SSID != "" || r.Security != "" || r.Identity != "" || r.Password != "" || r.EapMethod != "" ||
+			r.NetworkID == nil || *r.NetworkID < 0 || *r.NetworkID > 65535 {
+			return invalid()
+		}
+	case "check-health":
+		if !exactProbeFields(plain, "v", "issuedAt", "nonce", "action") {
 			return invalid()
 		}
 	case "probe-nodes":
@@ -109,6 +157,32 @@ func Decrypt(encoded string, key *rsa.PrivateKey, now time.Time) (Request, error
 		return invalid()
 	}
 	return r, nil
+}
+
+func validWifiText(s string, minLen, maxLen int) bool {
+	if len(s) < minLen || len(s) > maxLen {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < 0x20 || s[i] == 0x7f {
+			return false
+		}
+	}
+	return true
+}
+
+func validWifiConnectFields(ssid, security, identity, password, eapMethod string) bool {
+	if !validWifiText(ssid, 1, 64) {
+		return false
+	}
+	switch security {
+	case "open", "owe":
+		return identity == "" && password == "" && eapMethod == ""
+	case "wpa2", "wpa3":
+		return identity == "" && eapMethod == "" && validWifiText(password, 8, 63)
+	default:
+		return false
+	}
 }
 
 // Probe requests have no optional fields. Checking their presence also rejects

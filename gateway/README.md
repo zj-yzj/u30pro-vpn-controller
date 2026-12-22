@@ -2,6 +2,6 @@
 
 [English](README.en.md) · [项目首页](../README.md)
 
-`reference/` 包含此控制器使用的 Android/Magisk 网关逻辑：固定路径控制入口、带故障保护的 Mihomo supervisor，以及原生控制桥和管理后端的启动模板。
+`reference/` 是 U30 Pro B23 的 Android 网关源码。它包含控制脚本、Mihomo 监督程序和启动模板。开发和移植前请核对[网关前提](reference/README.md)。
 
-安装请使用发行 ZIP/APK，步骤见[安装与恢复](../docs/install.md)。开发和移植时，先阅读 [reference/README.md](reference/README.md)：参考脚本依赖既有 root、固定设备网络布局、保留的规则名称与路由表、私有运行目录和另外取得的 Mihomo。不要直接把参考目录复制到设备并执行。
+`v2.2.0-rc.1` 预发布版仅供全新安装，使用[安装与恢复](../docs/install.md)中的 Magisk ZIP 或 Android 安装器。安装器负责建立私有运行目录、核验配置及[本地或在线获取的核心](../docs/install.md#mihomo-核心)和初始化设备身份。不要直接复制模板到设备执行。

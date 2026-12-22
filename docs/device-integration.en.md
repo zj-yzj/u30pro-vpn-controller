@@ -2,80 +2,33 @@
 
 [简体中文](device-integration.md) · [Project home](../README.en.md)
 
-`v1.3.0` adds a fixed-profile first installer: a Magisk ZIP and an
-Android installer APK embedding the same ZIP. Downloaders should start with
-[Installation and recovery](install.en.md). Prepare the required firmware, root
-and Magisk environment first. Existing private deployments need their own upgrade procedure.
+`v2.2.0-rc.1` targets fresh U30 Pro B23 installations with working Magisk and UFI. See [Installation and recovery](install.en.md). End-to-end hardware acceptance is pending.
 
 ## Required environment
 
-- device/model `MU5358`, `arm64-v8a`, API 35 and firmware display exactly
-  `U30ProV1.0.0B23`.
-- Existing working Magisk, version code at least `28100`; SELinux must already
-  be Permissive. The installer does not lower enforcement.
-- `br0` at `192.168.0.1/24`, IPv4 forwarding enabled, SFP baseline `1` and no
-  conflicts with the project's reserved network objects.
-- Android arm64 Mihomo acquired online from official upstream during preparation
-  and verified by fixed size/hash. No core is embedded; no offline first install.
-- The fixed `/data/adb/u30pro-vpn` runtime root, owned by root and protected
-  against access by other users.
-- Runtime created by the installer: initially empty provider/nodes, VPN off and
-  a management key generated on the device.
-- An existing UFI installation with its authenticated root API for the web
-  panel. UFI's authentication implementation is not bundled here.
-
-`web-manager/device/config.yaml` is a credential-free reference configuration.
-It points at a private runtime provider and supplies no usable nodes. Both `Auto`
-and `VPN` are select groups, with no scheduled tests. `webctl bootstrap` creates
-the empty state. With no nodes, enable returns `not_configured` before changing
-desired state or calling gateway control. Legacy `webctl init` expects existing
-node inputs and is not the empty-subscription installation path.
+- Both model and device properties must equal `MU5358`, with `arm64-v8a`, API 35 and display ID `U30ProV1.0.0B23`. Magisk version code must be at least `28100` and SELinux must already be Permissive.
+- The LAN uses `br0` at `192.168.0.1/24` with IPv4 forwarding enabled and an SFP baseline of `1`. Preflight checks the TUN, route tables 20131 and 20132, priorities 9490, 9491, 9500 and 9501, and dedicated VPN and external Wi-Fi chains for conflicts.
+- UFI-TOOLS must have a working authenticated root API. During VPN use, LAN access to stock WebUI ports 80, 443, 8080 and 8443 is restricted. UFI remains on 2333.
+- Personal Wi-Fi uplinks depend on `wlan0`, the vendor WPA control interface, the Magisk BusyBox DHCP client and USB tethering. The USB indicator reports link state only. Verify UFI access over USB before switching.
 
 ## Installation stages and recovery
 
-Preparation validates the fixed profile, file manifest, space and core and stages
-only module files. Boot waits for Android/PackageManager/network administration,
-journals progress, initializes a root-private staged runtime, then installs the
-release control APK and provisions its actual local trust before committing.
-First installation starts no core, changes no routes and never enables VPN.
+The standalone Magisk ZIP and the ZIP in the Android installer are byte-identical. `u30setup` checks the device profile and file manifest, then verifies the [preloaded core](install.en.md#mihomo-core) or attempts to download the official asset if missing or inaccessible. Both paths check the compressed and decompressed files. After reboot, `release/module/service.sh` calls `u30setup boot` to stage and initialize a private runtime, install the control APK and record its identity.
 
-Existing private runtimes, unknown same-package APKs/modules and reserved-object
-conflicts prevent first installation. Only a
-verifiable interrupted same-release transaction can resume, retaining its key
-and committed configuration. Subsequent normal boots use saved desired state;
-enabled cold boots have a window before network protection is ready.
-
-Teardown performs a controlled stop, removes only proven-owned objects and
-retains a root-private backup. Unavailable PM/network administration can defer
-cleanup. See [recovery](install.en.md#uninstalling-and-retained-data).
+- Runtime root is `/data/adb/u30pro-vpn`. `webctl bootstrap` creates a device key and an empty provider with VPN off. Enabling with no nodes returns `not_configured`.
+- Rule and Global use `config-rule.yaml` and `config-global.yaml` respectively. The module installs three rule sets from `payload/rules/` into `cache/rules/`. Subscription data and management keys are device-specific.
+- Only verified, interrupted installation transactions of the same version can resume. There is no upgrade, signer migration or configuration migration. Later boots use saved settings, with a window before protection is ready.
+- For hotspot control, first save the device’s stock admin password through UFI on a trusted USB connection. `web/zte-web-auth` holds only an authentication digest with mode `0600`. The digest can authenticate to the stock service. Treat it as a password.
+- External Wi-Fi objects cause uninstall to return `wifi_sta_active` and defer cleanup. Remove unwanted saved networks in external mode, restore the cellular hotspot, clear the authentication digest, then disable VPN. Vendor Wi-Fi profiles remain after removal. See [Uninstalling and retained data](install.en.md#uninstalling-and-retained-data).
 
 ## Native application trust
 
-The default package is `com.codex.u30vpn`. Provision the root-side trust record
-from the installed application's actual schema, package name, UID, APK path
-and SHA-256. Do not reuse another device's UID or a previous APK's digest.
-The runtime trust record is not distributed in this repository.
-
-The standalone Android build defaults to an unsigned APK. Release builds use a
-dedicated identity outside the checkout. Installer trust uses actual UID/path
-only after the installed APK matches the fixed release digest. Unknown APKs
-and same-package signer conflicts are refused. The installer never uninstalls
-an existing app to bypass a signer conflict.
+The installer is `com.codex.u30vpn.installer` and the control app is `com.codex.u30vpn`. Installation matches the exact controller package, checks the installed APK’s SHA-256, unique UID and path, then records its local identity. The bridge verifies the peer on each connection. Never copy a UID, private key or trust record from another device.
 
 ## Gateway adaptation
 
-Read the fixed assumptions in [gateway/reference/README.en.md](../gateway/reference/README.en.md):
-they include `br0`, the LAN subnet, SFP control, TUN name, route table, rule
-priorities and protected directories. The two digest parameters in the supervisor
-template must be rendered from the actual reviewed core and final configuration.
-The reference directory remains source/templates rather than the release startup
-entry. `release/module/` provides that entry and `web-manager/internal/installer/`
-handles first-install recovery. Copying the reference template alone does not run
-the installer. Ports still need reviewed baseline, digest and recovery adaptations.
+See the [gateway reference](../gateway/reference/README.en.md) before adapting the network layout. The release module performs ownership checks and installation recovery that copying a template alone would skip.
 
 ## Verification scope
 
-Automated tests cover envelope cryptography, input limits, transaction recovery,
-node operations and screen geometry using mocked controllers and synthetic nodes.
-Everyday use has been tested successfully on the author's own U30 Pro. See
-[Testing](testing.en.md) for the full test scope and device-validation record.
+Host tests use simulated controllers and synthetic data. See [Building](building.en.md) and [Testing](testing.en.md) for the scope of verification. This release excludes personal routing exceptions, system tuning, 802.1X and Windows companion scripts.

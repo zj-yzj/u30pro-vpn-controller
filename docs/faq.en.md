@@ -2,13 +2,13 @@
 
 [中文](faq.md) · [English](faq.en.md) · [Home](../README.en.md) · [Usage](usage.en.md)
 
-For everyday controls, see [Usage](usage.en.md). For the supported device profile and installation steps, see [Installation and recovery](install.en.md).
+These answers cover the **v2.2.0-rc.1 prerelease**. Use it only for [fresh installations](install.en.md#before-installation). Keep existing installations in place. Hardware acceptance is pending. See [Testing](testing.en.md).
 
 ## 1. Can I use it immediately after downloading source, building an APK or importing the plugin?
 
-Use one of the installation packages from the [Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0): the Magisk ZIP or the installer APK. Both go on the U30 Pro and install the same module. The module prepares the backend and controller; importing `U30ProVPN.txt` adds the web interface to your existing UFI.
+Choose the Magisk ZIP or installer APK from the [v2.2.0-rc.1 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1) and follow [Installation and recovery](install.en.md). Both install the same module on the U30 Pro. Import `U30ProVPN.txt` to add the interface to UFI.
 
-The device downloads the official Mihomo core during installation. After reboot, enter your own subscription through UFI and enable VPN. To explore the interface without a device, use the [offline preview](usage.en.md#preview-on-a-computer).
+The installer checks the [preloaded official core](install.en.md#mihomo-core) first and downloads online if the file is missing or read access is restricted. An invalid local checksum stops installation. After reboot, enter your own subscription through UFI and enable VPN. To explore the interface without a device, use the [offline preview](usage.en.md#preview-on-a-computer).
 
 If UFI is missing, download the [complete installation materials](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/U30Pro-UFI-Tools-Archive-20261019.zip) or [standalone 4.1.2 APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/UFI-TOOLS_WEB_V4.1.2_20260819_1854.apk), then choose the Windows installer or manual ADB in the [preparation guide](setup.en.md#3-install-ufi-and-check-its-advanced-features). Skip installation if UFI already works.
 
@@ -28,15 +28,15 @@ No. Use **Disable VPN** on Home or the web panel, wait for the running state to 
 
 The VPN setting and node choice are saved for later boots. When enabled, VPN starts after Android and the gateway are ready, leaving a cold-start window. Wait for the running state before starting tasks that need the VPN.
 
-## 5. How do swipe tests work, and why are the two Refresh buttons different?
+## 5. How do I test a node or the full list?
 
 Hold an ordinary node row and swipe left, then tap **Test** (“测速”). Swipe right to close it. This also works on the selected node, while `Auto` has no individual Test button. A single-node test leaves the selection unchanged.
 
-The bottom **Refresh** on the round-screen Nodes page tests the whole list. Top-right **Refresh** in the web panel reads existing state. Tests require VPN already running and do not enable it automatically. See [Node selection and manual measurements](usage.en.md#node-selection-and-manual-measurements).
+Tap “测速” at the bottom of the round-screen Nodes page or “手动测速” in the web panel to test all nodes. The top-right web Refresh reads existing state. VPN must already be running. See [Node selection and manual measurements](usage.en.md#node-selection-and-manual-measurements).
 
 ## 6. Are nodes tested automatically? How does Auto work, and what do missing/failed results mean?
 
-There are no periodic external node tests. A complete manual round can choose an inner `Auto` exit from successful results, while preserving your outer manual selection. If your outer selection is `Auto`, that choice affects the current exit. Local status polls and the gateway supervisor continue to check runtime state.
+The device does not schedule node scans. A complete manual round can update `Auto` while preserving a manual selection. Joining external Wi-Fi checks DNS, and subscription updates can also make network requests.
 
 Results are latency in milliseconds to `https://www.gstatic.com/generate_204`, expecting HTTP 204. Missing means unmeasured; failed means that check did not pass. A failed check can be specific to the target or current network. Results are not bandwidth measurements, and refreshing status does not renew them.
 
@@ -44,7 +44,7 @@ Results are latency in milliseconds to `https://www.gstatic.com/generate_204`, e
 
 Supported input is Clash/Mihomo-style inline `proxies` or a list of node mappings. Other client formats and remote-provider configurations may need conversion first; Mihomo must also support the supplied protocols and fields.
 
-The downloader requires HTTPS on port 443, valid TLS, public IPv4 resolution and connections, and no URL userinfo or fragment. Private addresses, IPv6-only sources, unusual ports, redirects or a different certificate/network path can explain why a URL works in a computer browser but fails on the device. Normalization also limits size, expansion depth and node count and rejects dangerous external file references.
+Use HTTPS on port 443 or 8443 with valid TLS and a reachable public IPv4 source. Omit URL user information and fragments. The device may use a different DNS or certificate store. With VPN enabled, Rule mode can retry directly after a failed proxy download. Global mode does not retry directly.
 
 Add or change the URL in UFI's Subscription tab. The round screen updates the saved URL. Keep URLs private because they may contain credentials.
 
@@ -62,9 +62,9 @@ The shortcut uses an Android foreground service and notification. If permission 
 
 ## 10. Why does UFI login trigger a screen-lock prompt? Does the native app need it?
 
-UFI/stock WebUI login may trigger the device's existing screen-lock prompt. This project uses that login and leaves stock locking in place.
+UFI and stock WebUI login can trigger the original screen lock. Close unused pages and unlock normally on the device. With VPN running, the gateway restricts LAN access to stock WebUI ports 80, 443, 8080 and 8443. Use [UFI on port 2333](http://192.168.0.1:2333/) over a trusted connection.
 
-The native controller uses a local Unix socket and bridge, so it does not need WebUI login. It has no `INTERNET` permission and does not request root directly. The separate installer does request root for module installation.
+The round screen uses the local bridge. Basic VPN controls do not need a stock password saved in the plugin. For hotspot and external Wi-Fi controls, the backend authenticates with the stock management service using a stored digest. Treat that digest as a secret.
 
 ## 11. What tools are required, and why can't an unsigned or newly rebuilt APK be used directly?
 
@@ -77,3 +77,11 @@ The native build defaults to an unsigned APK. Installation needs signing; updati
 [Report a problem](https://github.com/zj-yzj/u30pro-vpn-controller/issues) with the model, firmware, version, steps and error category. Review logs and screenshots before sharing: remove subscription URLs, credentials, keys, providers, state, trust and backups.
 
 Original code and documentation use [MIT](../LICENSE). Mihomo, UFI-TOOLS, Magisk, Android and other dependencies retain their upstream licenses. The separate B23 root and UFI material archives are not given a blanket license under this project's MIT terms. UFI-TOOLS itself is published by Minikano / kanoqwq under MIT; other bundled components retain their own licenses. See [Third-party notices](../THIRD_PARTY_NOTICES.md) before redistribution.
+
+## 13. Why is external Wi-Fi disabled?
+
+Use a USB data cable, verify that UFI opens over USB and save this device’s stock admin password under “外接 Wi-Fi”. Verification happens during hotspot control. Save it again if the stock password changes. Switching to external mode turns off the hotspot. Use the web panel to scan and join a personal network. This release does not support 802.1X. See [External Wi-Fi](usage.en.md#external-wi-fi).
+
+## 14. How do I remove saved networks and the authentication digest?
+
+Keep USB connected. Tap “移除” in the saved network list while in external mode. Return to cellular with the hotspot restored, tap “清除已保存信息” to clear the stock authentication digest, then switch VPN off. Uninstall does not erase Wi-Fi profiles automatically. For `wifi_sta_active`, check for external mode or a conflict with reserved network objects. See [Uninstalling and retained data](install.en.md#uninstalling-and-retained-data).

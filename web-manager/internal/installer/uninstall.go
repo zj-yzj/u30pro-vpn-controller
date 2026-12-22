@@ -164,11 +164,6 @@ func (e *Engine) Uninstall(ctx context.Context, module string) (Result, error) {
 			return Result{}, problem("package_mismatch")
 		}
 	}
-	// Do not begin a destructive uninstall while PM or netfilter is unavailable
-	// during Magisk's early-boot uninstall hook. Preserve all private data.
-	if _, err = e.run(ctx, "/system/bin/ip", "-4", "rule", "show"); err != nil {
-		return deferred(), problem("network_unavailable")
-	}
 	// Queue and Worker use this exact flock inode. Holding it prevents UFI and
 	// native clients from changing desired state or launching a pending worker
 	// while stop/rename is in progress. An active worker causes a safe deferral.
@@ -181,6 +176,14 @@ func (e *Engine) Uninstall(ctx context.Context, module string) (Result, error) {
 		return deferred(), problem("busy")
 	}
 	defer releaseManager()
+	// Leave the bridge and current routing intact until the user exits STA.
+	// The installer never alters saved Wi-Fi profiles in vendor storage.
+	if err = e.checkNetworkObjects(ctx, true); err != nil {
+		if ErrorCode(err) == "network_collision" {
+			return deferred(), problem("wifi_sta_active")
+		}
+		return deferred(), err
+	}
 	j.Backup = "/data/adb/u30pro-vpn-backup-" + Version + "-" + j.Instance
 	if e.exists(j.Backup) {
 		return Result{}, problem("unknown_ownership")

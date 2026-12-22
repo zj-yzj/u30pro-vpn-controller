@@ -15,15 +15,29 @@ import (
 type fakeCore struct {
 	m           *Manager
 	running     bool
+	mode        string
+	globalNow   string
 	selected    string
 	refreshes   int
 	selects     int
+	switches    int
+	resets      int
+	lastCloseD  bool
 	healthErr   bool
 	failRefresh bool
+	failSwitch  bool
 }
 
 func (c *fakeCore) Snapshot(context.Context) (NativeSnapshot, error) {
-	s := NativeSnapshot{Running: c.running, Selected: c.selected, Active: c.selected, Nodes: map[string]NativeNode{}}
+	mode := c.mode
+	if mode == "" {
+		mode = ModeRule
+	}
+	globalNow := c.globalNow
+	if globalNow == "" {
+		globalNow = "VPN"
+	}
+	s := NativeSnapshot{Running: c.running, Mode: mode, GlobalNow: globalNow, GlobalAll: []string{"VPN"}, Selected: c.selected, Active: c.selected, Nodes: map[string]NativeNode{}}
 	if !c.running {
 		return s, fail("apply_failed")
 	}
@@ -55,8 +69,20 @@ func (c *fakeCore) Health(context.Context) error {
 	}
 	return nil
 }
-func (c *fakeCore) Probe(context.Context) error             { return nil }
-func (c *fakeCore) ProbeNode(context.Context, string) error { return nil }
+func (c *fakeCore) Probe(context.Context) error                  { return nil }
+func (c *fakeCore) ProbeNode(context.Context, string) error      { return nil }
+func (c *fakeCore) ResetConnectionsAndDNS(context.Context) error { c.resets++; return nil }
+func (c *fakeCore) SwitchMode(_ context.Context, _, expectedMode, selectedID string, closeDirect bool) (int, error) {
+	c.switches++
+	c.lastCloseD = closeDirect
+	if c.failSwitch {
+		return 0, fail("mode_switch_failed")
+	}
+	c.mode = expectedMode
+	c.globalNow = "VPN"
+	c.selected = selectedID
+	return 0, nil
+}
 func setupUpdate(t *testing.T) (*Manager, *fakeCore, State, []byte) {
 	t.Helper()
 	m := testManager(t)

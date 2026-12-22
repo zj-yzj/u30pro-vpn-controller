@@ -39,6 +39,14 @@ func (c bootstrapNoCore) ProbeNode(context.Context, string) error {
 	c.t.Fatal("node probe")
 	return nil
 }
+func (c bootstrapNoCore) SwitchMode(context.Context, string, string, string, bool) (int, error) {
+	c.t.Fatal("mode switch")
+	return 0, nil
+}
+func (c bootstrapNoCore) ResetConnectionsAndDNS(context.Context) error {
+	c.t.Fatal("reset connections")
+	return nil
+}
 
 func bootstrapBytes(t *testing.T, path string) []byte {
 	t.Helper()

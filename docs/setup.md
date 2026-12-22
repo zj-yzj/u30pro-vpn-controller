@@ -2,20 +2,21 @@
 
 [English](setup.en.md) · [项目首页](../README.md) · [安装与恢复](install.md)
 
-第一次用这个项目，可以按这条顺序准备：**核对固件 → 备份并校验本机关键分区 → 取得可用的 Magisk root → 安装并启用 UFI → 安装 VPN 模块 → 导入自己的订阅 → 测试热点客户端**。已经完成的步骤可以跳过。
+**已 root 并装好 UFI 的 B23 用户可直接从[安装前确认](install.md#安装前确认)开始。** 其他设备先核对型号和固件。涉及刷写时，先备份并校验本机关键分区，准备恢复办法。
 
-当前 v1.3.0 适配的是 **MU5358 / `U30ProV1.0.0B23` / Android API 35**。Root 和 VPN 安装是两件事：下载本项目的 APK 或 ZIP 不会给原厂设备获取 root。
+`v2.2.0-rc.1` 是面向 **MU5358 / `U30ProV1.0.0B23` / Android API 35** 的预发布版，仅供全新安装。APK 和 ZIP 均不提供 root。本版尚未完成实机全新安装及联网验收，详见[测试记录](testing.md)。
 
-开始前可按这张表下载，避免设备关机后再找文件：
+下表前三项为历史资料，按需取用。已有可用的 Magisk 和 UFI 时，直接看最后两项。
 
 | 材料 | 下载与用途 |
 | --- | --- |
 | 备份支持包 | [固定 reader、双读校验脚本与教程](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-backup-tools-20261019/U30Pro-B23-Backup-Tools-20261019.zip) |
 | B23 root 套件 | [刷写工具、下载模式驱动与配套 Magisk](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-rootkit-archive-20261019/U30Pro-B23-RootKit-Archive-20261019.zip) |
 | UFI 安装材料 | [完整 UFI、ADB 工具和手册](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/U30Pro-UFI-Tools-Archive-20261019.zip) |
-| VPN 安装文件 | [v1.3.0 Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) 中选模块 ZIP 或安装器 APK，并下载 `U30ProVPN.txt` |
+| VPN 安装文件 | 从 [v2.2.0-rc.1 预发布页](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1)选模块 ZIP 或安装器 APK，并下载 `U30ProVPN.txt` 和 `SHA256SUMS` |
+| 可选的离线核心 | [Mihomo 官方 v1.19.32 压缩文件](https://github.com/MetaCubeX/mihomo/releases/download/v1.19.32/mihomo-android-arm64-v8-v1.19.32.gz)，约 21.9 MB。设备能在线获取时可以跳过 |
 
-自备 Windows 电脑、数据线、可用网络和自己的订阅。首次安装还会由设备联网下载官方 Mihomo 核心；源码参考包仅供查阅，不是运行必需文件。
+准备 USB 数据线、自己的订阅及可用的网络。使用历史工具时还需 Windows 电脑。即使离线准备核心，后续下载订阅仍要联网。
 
 ## 1. 先确认自己从哪一步开始
 
@@ -25,7 +26,7 @@
 | B23，已有 Magisk root，但还没有 UFI | 从第 3 步准备 UFI |
 | B23，尚未 root | 先看第 2 步及 B23 root 记录，准备匹配的工具、本机备份和恢复办法 |
 | B24、U30 Pro AI、MU5353 或其他固件/型号 | 当前安装包不接收；不要按 B23 的安装步骤继续 |
-| 已有旧版、alpha 或其他部署 | 先看[安装与恢复](install.md)，v1.3.0 不提供覆盖升级 |
+| 已有旧版、预发布版或自用部署 | 保留现有安装。[本版不提供覆盖升级或配置迁移](install.md#重启重复安装与恢复) |
 
 在原厂屏幕或管理页的设备信息中记录完整型号、硬件版本和固件版本。`MU5358` 只是型号，同型号不代表启动分区、固件和 root 方法相同。
 
@@ -62,11 +63,11 @@ pm list packages com.minikano.f50_sms
 
 ## 2. 原厂设备先完成 root
 
-维护者给实测 B23 刷过 root，使用的套件和步骤已单独整理为 **[B23 root：工具、步骤与核验](root-b23.md)**。其中包括 Windows 下载模式驱动、直接插电流程、配套 Magisk `28103`、修复与重启核验。
+[B23 root 历史记录](root-b23.md)来自早期设备准备，涉及配套驱动、工具和 Magisk 版本。请单独评估其中的风险。
 
 第一次刷写前，先完成[关键分区双读备份与有条件恢复准备](backup-b23.md)。支持包需提前下载，备份通过下载模式进行，不要求先取得 root 或开启 ADB；原一键 root 脚本不会替你备份。该流程提供本机关键分区的有限恢复准备，不是完整原厂固件或救砖保证。
 
-需要同一套件时，可下载[第三方 B23 工具包存档 ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-rootkit-archive-20261019/U30Pro-B23-RootKit-Archive-20261019.zip)（[独立存档 Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/b23-rootkit-archive-20261019)）。这是单独的历史镜像，不属于 VPN 控制器 v1.3.0 安装包；已有可用 root 时跳过，不为安装 VPN 重刷。
+需要同一套件时，可下载[第三方 B23 工具包存档 ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-rootkit-archive-20261019/U30Pro-B23-RootKit-Archive-20261019.zip)（[独立存档 Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/b23-rootkit-archive-20261019)）。这是单独的历史镜像，不属于 VPN 控制器 v2.2.0-rc.1 安装包；已有可用 root 时跳过，不为安装 VPN 重刷。
 
 先读 root 记录再操作：这份第三方包内置了每次开机尝试开启 TCP `5555` 无线 ADB、放宽认证和禁用更新组件的脚本，自动脚本没有备份步骤。存档保留工具原始字节，未重新刷机验证；除已核对官方文件身份的配套 Magisk 外，其他组件的原作者与再分发许可仍未确认，工具包不适用本项目的 MIT 许可。第一次刷写仍需具备自己的原厂备份和匹配的恢复方法，存档不提供完整恢复保证。
 
@@ -153,34 +154,34 @@ await runShellWithRoot('id', 10000)
 
 VPN 控制器安装包提供本项目的插件，不修改 UFI 的作者信息，也不内嵌 UFI 安装器或 root 工具。UFI 安装材料和 B23 工具包分别作为独立的第三方历史存档提供。
 
-## 4. 安装 v1.3.0
+## 4. 安装 v2.2.0-rc.1 候选版
 
-先核对[安装条件](install.md#安装前确认)，再打开 [v1.3.0 Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0)。下载 `U30ProVPN.txt`，再选择一种安装入口：
+先核对[安装条件](install.md#安装前确认)，再从 [v2.2.0-rc.1 预发布页](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1)下载 `U30ProVPN.txt`、`SHA256SUMS` 和下列一个安装包。核对文件摘要后再安装。
 
 | 入口 | 操作 |
 | --- | --- |
-| Magisk ZIP | 下载 `U30ProVPN-1.3.0-Magisk.zip`，传到 U30 Pro，在 Magisk“模块 → 从本地安装”中选中 ZIP |
-| Android APK | 将 `U30ProVPN-1.3.0-Installer.apk` 安装到 U30 Pro，打开“U30 Pro VPN 安装”，点“安装模块”并授权 root |
+| Magisk ZIP | 下载 `U30ProVPN-2.2.0-rc.1-Magisk.zip`，传到 U30 Pro，在 Magisk“模块 → 从本地安装”中选中 ZIP |
+| Android APK | 将 `U30ProVPN-2.2.0-rc.1-Installer.apk` 安装到 U30 Pro，打开“U30 Pro VPN 安装”，点“安装模块”并授权 root |
 
 手动选 ZIP 前，确认 Magisk 没有同 ID 的已安装或待重启模块：`/data/adb/modules/codex_u30pro_vpn` 和 `/data/adb/modules_update/codex_u30pro_vpn` 都应不存在；不确定的目录先保留核查。Magisk 可能在本项目检查前替换同 ID 的暂存内容，详见[安装前确认](install.md#安装前确认)。两个入口不要同时运行。
 
-首次准备会由 U30 Pro 联网下载约 **21.9 MB** 的官方 Mihomo 核心，设备必须能访问官方 GitHub 资源。等待“模块已暂存”后重启，打开安装器的“打开控制”，或 Magisk 模块卡片的“操作 / Action”。
+如需离线准备核心，**安装前**把上表的原始压缩文件放到 U30 Pro 的 `/sdcard/Download/mihomo-android-arm64-v8-v1.19.32.gz`。安装器优先读取该文件，缺失或系统限制读取时尝试联网，文件校验失败会停止。详见[核心准备](install.md#mihomo-核心)。等待“模块已暂存”后重启，点安装器的“打开控制”或 Magisk 模块卡片的“操作 / Action”。
 
-首次应看到 **VPN 关闭、节点为空、尚未保存订阅**。这表示安装完成后等待配置，不是安装失败。两种入口的逐步说明、下载校验和失败处理见[安装与恢复](install.md)。
+首次应看到 **VPN 关闭、节点为空、尚未保存订阅**。这时可以录入订阅。安装结果未知时先检查 Magisk，避免重复安装。详见[安装与恢复](install.md)。
 
 ## 5. 导入订阅并使用
 
 1. 在 UFI 网页打开“插件功能 → 添加插件(.txt文件) → 提交”，导入刚下载的 `U30ProVPN.txt`。
-2. 打开 VPN 插件的“订阅”页，填写自己可用的 HTTPS 订阅链接，保存/更新，等待节点出现。
-3. 在圆屏或网页中选中节点，主动开启 VPN。保存订阅不会自动打开 VPN。
-4. 需要看延迟时，在圆屏节点页底部点“刷新”测整批，或按住普通节点左滑后点“测速”测这一项；没有定时全节点测速。
+2. 在插件的“订阅”页填入个人 HTTPS 订阅链接（443 或 8443），点“保存并更新”，等节点出现。
+3. 默认使用“规则分流”。在圆屏或网页选好节点并点“开启 VPN”。“全局代理”可单独记住另一个节点。
+4. 圆屏“节点 → 测速”或网页“手动测速”会测整批。左滑一个普通节点，再点“测速”只测这一个。设备不会定时遍历节点。
 
-以后可以在本机圆屏开关、切换节点、更新已保存的订阅。更换链接仍在 UFI 网页完成。“更多 → 快捷入口”可开启悬浮按钮，授权后退出控制页也能重新进入。
+开关 VPN、切换节点、更新订阅无需在插件里保存原厂密码。要控制热点或外接个人 Wi-Fi，先确认电脑通过 USB 能打开 UFI，再按[外接 Wi-Fi 步骤](usage.md#外接-wi-fi)设置。此版不支持 802.1X。
 
 ## 6. 用连接热点的设备验证一次
 
-手机连接 U30 Pro 的 Wi-Fi，暂时关闭手机自己的 VPN 和移动数据。先确认原厂后台可打开，再开启 U30 Pro 的 VPN，访问一个需要通过所选节点连接的网站，以及平时常用的网站。两者都正常，才算热点客户端实际可用。
+手机连接 U30 Pro 热点，暂时关闭手机自己的 VPN 和移动数据。先在 VPN 关闭时确认原厂联网正常，再开启 VPN，核对当前模式、出口以及常用网站的 DNS 和 HTTPS 访问。规则模式可能直连部分网站，打开网页本身不能证明某个节点生效。
 
-随后关闭 VPN，确认原厂联网恢复；再开启、选好节点并重启 U30 Pro，等待 VPN 显示运行后重复一次客户端检查。后续启动会读取保存的开关状态，等待启动期间不要把客户端的直连结果误认为 VPN 已生效。
+VPN 运行时，来自热点及 USB 局域网的原厂 WebUI 端口 80、443、8080、8443 受限。使用 [UFI 管理页](http://192.168.0.1:2333/)操作。先关闭 VPN 并检查原厂联网，再开启并重启设备。若客户端要求全程保护，重启期间先断开，等设备显示运行后再接入。
 
 “没有延迟记录”不是节点不可用，先手动测一次；退出控制页也不会关闭 VPN。日常操作见[使用说明](usage.md)，安装失败、卸载和数据保留见[安装与恢复](install.md)。

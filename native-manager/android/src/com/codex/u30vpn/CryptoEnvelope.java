@@ -21,6 +21,54 @@ public final class CryptoEnvelope {
     private static final SecureRandom RANDOM = new SecureRandom();
     private CryptoEnvelope() {}
 
+    public static String newNonce() {
+        byte[] nonce = new byte[16];
+        RANDOM.nextBytes(nonce);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(nonce);
+    }
+
+    private static void validateNonce(String nonce) throws GeneralSecurityException {
+        if (nonce == null || !nonce.matches("[A-Za-z0-9_-]{22}")) {
+            throw new GeneralSecurityException("invalid nonce");
+        }
+    }
+
+    public static String buildSetModePlaintext(long issuedAt, String nonce, String mode, boolean closeDirect)
+            throws GeneralSecurityException {
+        validateNonce(nonce);
+        if (!"rule".equals(mode) && !"global".equals(mode)) {
+            throw new GeneralSecurityException("invalid mode");
+        }
+        return "{\"v\":1,\"issuedAt\":" + issuedAt + ",\"nonce\":\"" + nonce
+                + "\",\"action\":\"set-mode\",\"mode\":\"" + mode
+                + "\",\"closeDirect\":" + closeDirect + "}";
+    }
+
+    public static String buildSetWifiApPlaintext(long issuedAt, String nonce, boolean enabled)
+            throws GeneralSecurityException {
+        validateNonce(nonce);
+        return "{\"v\":1,\"issuedAt\":" + issuedAt + ",\"nonce\":\"" + nonce
+                + "\",\"action\":\"set-wifi-ap\",\"enabled\":" + enabled + "}";
+    }
+
+    public static String buildCheckHealthPlaintext(long issuedAt, String nonce)
+            throws GeneralSecurityException {
+        validateNonce(nonce);
+        return "{\"v\":1,\"issuedAt\":" + issuedAt + ",\"nonce\":\"" + nonce
+                + "\",\"action\":\"check-health\"}";
+    }
+
+    public static String buildSetUplinkPlaintext(long issuedAt, String nonce, String uplink, boolean restoreAp)
+            throws GeneralSecurityException {
+        validateNonce(nonce);
+        if (!"cellular".equals(uplink) && !"wifi_sta".equals(uplink)) {
+            throw new GeneralSecurityException("invalid uplink");
+        }
+        return "{\"v\":1,\"issuedAt\":" + issuedAt + ",\"nonce\":\"" + nonce
+                + "\",\"action\":\"set-uplink\",\"uplink\":\"" + uplink
+                + "\",\"restoreAp\":" + restoreAp + "}";
+    }
+
     public static String seal(String publicKeyPem, String plaintext) throws GeneralSecurityException {
         if (publicKeyPem == null || publicKeyPem.length() > 4096
                 || !publicKeyPem.trim().startsWith("-----BEGIN PUBLIC KEY-----")

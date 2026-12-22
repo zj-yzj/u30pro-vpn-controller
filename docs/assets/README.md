@@ -7,7 +7,7 @@ Original, self-contained SVG illustrations for the U30 Pro VPN Controller docume
 | `overview.svg` | 1200 × 720 | U30 Pro dedicated project overview and schematic round-screen device |
 | `native-ui.svg` | 1200 × 780 | Home, left-swiped node, and manual single-node test illustrations |
 | `architecture.svg` | 1200 × 790 | Client traffic and local management paths |
-| `web-preview.png` | 1000 × 1050 | Browser capture of the project's offline mock web panel |
+| `web-preview.png` | 1000 × 1168 | Browser capture of the project's offline mock web panel |
 
 The SVGs are **technical illustrations**. Their sample node, **示例节点 A / Sample A**, is fictional. `web-preview.png` is a browser screenshot of the project's offline mock panel. All node names, locations, delay values and subscription hosts shown in these assets are synthetic.
 
@@ -19,7 +19,7 @@ Source references: the repository root `README.md`, `native-manager/README.md`, 
 
 `web-preview.png` comes from the project web panel running locally with
 `web-manager/ui/preview-mock.js`. Its banner identifies the simulated data,
-including five mock nodes and the `subscription.example` host. The preview
+including six mock nodes and the `subscription.example` host. The preview
 uses in-memory state and does not connect to a device. The screenshot is
 covered by the repository's MIT license, with third-party components governed
 by their notices in `THIRD_PARTY_NOTICES.md`.

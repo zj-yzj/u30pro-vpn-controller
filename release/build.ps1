@@ -11,8 +11,9 @@ param(
     [string]$Node = 'node'
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'verify-paths.ps1')
 $root = Split-Path $PSScriptRoot -Parent
-$version = '1.3.0'
+$version = '2.2.0-rc.1'
 $coreSHA = 'bb9afbd48717f92d59e07da35fb694b83d40d6edb63eb9033c2ee4174137d195'
 $utf8 = [Text.UTF8Encoding]::new($false)
 function Checked([string]$Exe,[string[]]$Arguments) {
@@ -50,16 +51,19 @@ if (!$?) { throw 'Control APK build failed.' }
 Copy-Item -LiteralPath (Join-Path $nativeOut 'U30ProVPN.apk') -Destination $payload
 Checked $Node @((Join-Path $root 'web-manager/ui/assemble.mjs'),'--out',(Join-Path $work 'web-ui'))
 Copy-Item -LiteralPath (Join-Path $work 'web-ui/U30ProVPN.txt') -Destination $payload
-Copy-Item -LiteralPath (Join-Path $root 'web-manager/device/config.yaml') -Destination $payload
-Copy-Item -LiteralPath (Join-Path $root 'gateway/reference/control.sh') -Destination $payload
-$configSHA = Hash (Join-Path $payload 'config.yaml')
-$supervisor = [IO.File]::ReadAllText((Join-Path $root 'gateway/reference/vpn-service.sh.in'))
-foreach ($pin in @('MIHOMO_SHA256','CONFIG_SHA256')) {
-    if ([regex]::Matches($supervisor,('@@' + $pin + '@@')).Count -ne 1) { throw "Expected one $pin placeholder." }
+foreach ($name in 'config-rule.yaml','config-global.yaml') {
+    Copy-Item -LiteralPath (Join-Path $root "web-manager/device/$name") -Destination $payload
 }
-$supervisor=$supervisor.Replace('@@MIHOMO_SHA256@@',$coreSHA).Replace('@@CONFIG_SHA256@@',$configSHA)
-if ($supervisor -match '@@[A-Z_]+@@') { throw 'Unrendered supervisor placeholder.' }
-Put (Join-Path $payload 'vpn-service.sh') $supervisor
+$ruleDir = Join-Path $payload 'rules'
+New-Item -ItemType Directory -Path $ruleDir | Out-Null
+$rules = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'rules.json') -Raw | ConvertFrom-Json -AsHashtable
+foreach ($name in 'cn-domain.mrs','cn-ip.mrs','private-domain.mrs') {
+    $file = Join-Path $root "web-manager/device/rules/$name"
+    if ((Hash $file) -cne $rules[$name]) { throw "Rule digest mismatch: $name" }
+    Copy-Item -LiteralPath $file -Destination $ruleDir
+}
+Copy-Item -LiteralPath (Join-Path $root 'gateway/reference/control.sh') -Destination $payload
+Checked $Node @((Join-Path $PSScriptRoot 'package.mjs'),'--render',$payload,$coreSHA)
 foreach ($file in @('customize.sh','service.sh','action.sh','uninstall.sh')) {
     Put (Join-Path $stage $file) ([IO.File]::ReadAllText((Join-Path $PSScriptRoot ('module/' + $file))))
 }
@@ -71,6 +75,8 @@ Copy-Item -LiteralPath (Join-Path $root 'THIRD_PARTY_NOTICES.md') -Destination $
 Copy-Item -LiteralPath (Join-Path $root 'third_party/licenses/APACHE-2.0.txt') -Destination $licenses
 Copy-Item -LiteralPath (Join-Path $root 'third_party/licenses/go') -Destination $licenses -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'third_party/licenses/yaml.v3') -Destination $licenses -Recurse
+New-Item -ItemType Directory -Path (Join-Path $licenses 'meta-rules-dat') | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'third_party/licenses/meta-rules-dat/LICENSE') -Destination (Join-Path $licenses 'meta-rules-dat/LICENSE')
 Copy-Item -LiteralPath (Join-Path $root 'web-manager/ui/FORGE-LICENSE.txt') -Destination $licenses
 $zip = Join-Path $out "U30ProVPN-$version-Magisk.zip"
 Checked $Node @((Join-Path $PSScriptRoot 'package.mjs'),$stage,$zip)
@@ -80,7 +86,11 @@ if (!$?) { throw 'Installer APK build failed.' }
 $apk=Join-Path $out "U30ProVPN-$version-Installer.apk"
 Copy-Item -LiteralPath (Join-Path $installerOut 'U30ProVPNInstaller.apk') -Destination $apk
 Copy-Item -LiteralPath (Join-Path $payload 'U30ProVPN.txt') -Destination $out
-Copy-Item -LiteralPath (Join-Path $nativeOut 'signature-verification.txt') -Destination (Join-Path $out 'APK-CERTIFICATE.txt')
+$nativeCert=Get-SigningCertificateDigest @(Get-Content -LiteralPath (Join-Path $nativeOut 'signature-verification.txt'))
+$installerCert=Get-SigningCertificateDigest @(Get-Content -LiteralPath (Join-Path $installerOut 'signature-verification.txt'))
+if ($installerCert -cne $nativeCert) { throw 'Installer and control APK signing certificates differ.' }
+# Preserve full signer diagnostics in work/ only. The public file contains no subject fields.
+Put (Join-Path $out 'APK-CERTIFICATE.txt') ("Signer #1 certificate SHA-256 digest: $nativeCert" + [char]10)
 $commit = & git -C $root rev-parse HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Source commit unavailable.' }
 $dirty = !!(& git -C $root status --porcelain)
@@ -91,8 +101,14 @@ $assets=@(Get-ChildItem -LiteralPath $out -File | Sort-Object Name | ForEach-Obj
 $report=[ordered]@{
     schema=1;version=$version;sourceRepository='https://github.com/zj-yzj/u30pro-vpn-controller';sourceCommit=$commit.Trim();sourceDirty=$dirty
     moduleId='codex_u30pro_vpn';magiskMinimum=28100
+    signingCertificateSHA256=$nativeCert
     profile=[ordered]@{model='MU5358';device='MU5358';firmware='U30ProV1.0.0B23';abi='arm64-v8a';api=35;selinux='Permissive'}
     initialState='VPN OFF; empty subscription and nodes';freshInstallOnly=$true
+    configSHA256=[ordered]@{
+        'config-rule.yaml'=(Hash (Join-Path $payload 'config-rule.yaml'))
+        'config-global.yaml'=(Hash (Join-Path $payload 'config-global.yaml'))
+    }
+    ruleSHA256=$rules
     core=[ordered]@{bundled=$false;version='1.19.32';url='https://github.com/MetaCubeX/mihomo/releases/download/v1.19.32/mihomo-android-arm64-v8-v1.19.32.gz';gzipBytes=21866463;gzipSHA256='42b1f2be8702484d3ae6238daab392622f54bd0d264966700f1f28f52596e326';bytes=64045272;sha256=$coreSHA}
     validation='Host tests/build/signatures/asset integrity; no clean-device end-to-end installation acceptance.'
     go=$goVersion;assets=$assets

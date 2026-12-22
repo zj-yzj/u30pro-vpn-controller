@@ -1,6 +1,7 @@
 package installer
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -70,6 +71,57 @@ func TestManifestRejectsTraversalDuplicateMissingAndTampering(t *testing.T) {
 		})
 	}
 }
+
+func TestDualModePayloadIsMandatoryAndPinnedOnReboot(t *testing.T) {
+	files := map[string]string{
+		"payload/config-rule.yaml":         "config-rule.yaml",
+		"payload/config-global.yaml":       "config-global.yaml",
+		"payload/rules/cn-domain.mrs":      "cache/rules/cn-domain.mrs",
+		"payload/rules/cn-ip.mrs":          "cache/rules/cn-ip.mrs",
+		"payload/rules/private-domain.mrs": "cache/rules/private-domain.mrs",
+	}
+	for source, target := range files {
+		t.Run(target, func(t *testing.T) {
+			dir, _ := fixtureModule(t)
+			if err := os.Remove(filepath.Join(dir, source)); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := ReadManifest(dir); ErrorCode(err) != "invalid_manifest" {
+				t.Fatalf("missing module file not rejected: %v", err)
+			}
+			e, _, fs, module := fixtureEngine(t)
+			preparedFixture(t, e, fs, module)
+			if _, err := e.Boot(context.Background(), module); err != nil {
+				t.Fatal(err)
+			}
+			runtime := fs.Local(Base + "/" + target)
+			raw, err := os.ReadFile(runtime)
+			if err != nil || string(raw) != "fixture "+source+"\n" {
+				t.Fatalf("wrong runtime payload %s: %v", target, err)
+			}
+			raw[0] ^= 1
+			if err := os.WriteFile(runtime, raw, 0600); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := e.Boot(context.Background(), module); ErrorCode(err) != "payload_mismatch" {
+				t.Fatalf("changed runtime file not rejected: %v", err)
+			}
+		})
+	}
+}
+
+func TestRuleDirectoryMustBePrivate(t *testing.T) {
+	e, _, fs, module := fixtureEngine(t)
+	preparedFixture(t, e, fs, module)
+	if _, err := e.Boot(context.Background(), module); err != nil {
+		t.Fatal(err)
+	}
+	fs.unsafePath = Base + "/cache/rules"
+	if _, err := e.Boot(context.Background(), module); ErrorCode(err) != "unsafe_storage" {
+		t.Fatalf("unsafe rule directory not rejected: %v", err)
+	}
+}
+
 func TestManifestAllowsLicenseWithoutExtensionAndRejectsUnlistedPayload(t *testing.T) {
 	dir, m := fixtureModule(t)
 	b := []byte("license")

@@ -7,23 +7,24 @@ Install Node.js 18 or newer, npm, Go 1.27 or a compatible toolchain, and JDK 17.
 Android builds also require Android Platform 35 and Build Tools 35.
 SDKs and signing identities are supplied by the person building the project.
 
-Downloaders can use the [v1.3.0 Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0)
-and [installation guide](install.en.md) without installing host build tools.
+For a fresh installation, use the [v2.2.0-rc.1 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1)
+and [installation guide](install.en.md). Hardware acceptance for this build is pending.
 
 ## Build both release entries
 
 `release/build.ps1` requires PowerShell 7 and builds Linux/arm64 `u30setup`, `webctl` and `webbridge`, signs
 the circular control APK, renders fixed supervisor digests and packages a Magisk
-ZIP. It then embeds those exact ZIP bytes in the separate installer APK. It
-neither downloads nor packages a Mihomo executable.
+ZIP. It then embeds those exact ZIP bytes in the separate installer APK.
+The ZIP includes `config-rule.yaml`, `config-global.yaml` and three local MRS rule sets pinned in `release/rules.json`. Installation verifies Mihomo from a [preloaded file or online download](install.en.md#mihomo-core).
 
-Set the following variables to your toolchain paths, a **fresh empty directory
-outside the checkout**, and a dedicated release keystore/password file/alias:
+Start from a clean Git checkout. Install locked dependencies using `npm ci` or use the external runtime below. Set variables for your toolchain, a **fresh empty directory
+outside the checkout** and a dedicated release keystore, password file and alias.
 
 ```powershell
 ./release/build.ps1 -Go $goExe -JavaHome $jdkHome -AndroidJar $androidJar `
   -BuildTools $buildTools -OutputDir $releaseOut -Keystore $releaseKeystore `
   -KeystorePasswordFile $passwordFile -KeyAlias $keyAlias
+./release/verify.ps1 -Assets $releaseOut
 ```
 
 `-Node` can select Node explicitly. Use `U30PRO_NODE_RUNTIME` for pinned Forge
@@ -32,14 +33,14 @@ release signer explicitly. Keep a dedicated
 release identity separate from the development device, reuse it for subsequent
 releases and back it up privately. Store keys and password files outside the checkout.
 
-Upload only `U30ProVPN-1.3.0-Magisk.zip`,
-`U30ProVPN-1.3.0-Installer.apk`, `U30ProVPN.txt`, `APK-CERTIFICATE.txt`,
+Upload only `U30ProVPN-2.2.0-rc.1-Magisk.zip`,
+`U30ProVPN-2.2.0-rc.1-Installer.apk`, `U30ProVPN.txt`, `APK-CERTIFICATE.txt`,
 `release-manifest.json` and `SHA256SUMS`. The output `work/` directory contains
 intermediate files and is not an asset. For the standalone installer build with
 `-ModuleZip`, parameters and host tests, see [installer documentation](../installer-app/README.md).
 
-Before publishing, check artifact digests, APK signatures and embedded-ZIP identity,
-and record test results and skips in Release notes. See [Testing](testing.en.md)
+Verification checks the clean source record, configuration and rule hashes, file inventory and embedded ZIP. For a custom signer, supply `-ExpectedCertificateSHA256` from a trusted copy of the certificate. Independently verify both APK signatures with Android Build Tools’ `apksigner verify --print-certs`.
+Record results and skipped checks in the release notes. See [Testing](testing.en.md)
 for host-test coverage and device-validation records.
 
 ## Web plugin and offline preview
@@ -47,6 +48,7 @@ for host-test coverage and device-validation records.
 ```sh
 npm ci
 npm test
+npm run test:release
 npm run build
 npm run test:preview
 npm run preview

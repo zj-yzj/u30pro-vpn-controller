@@ -158,6 +158,10 @@ func TestUnixControllerUsesFixedRoutesAndSanitizesErrors(t *testing.T) {
 			} else {
 				w.Write([]byte(`{"proxies":[{"name":"n-0000000000000000","alive":true,"history":[{"delay":42}],"password":"SECRET"}]}`))
 			}
+		case "/configs":
+			w.Write([]byte(`{"mode":"rule"}`))
+		case "/proxies/GLOBAL":
+			w.Write([]byte(`{"now":"VPN","all":["VPN"]}`))
 		default:
 			t.Error("unexpected route")
 			w.WriteHeader(404)
@@ -167,7 +171,7 @@ func TestUnixControllerUsesFixedRoutesAndSanitizesErrors(t *testing.T) {
 	defer server.Close()
 	core := &UnixController{Socket: socket}
 	snapshot, e := core.Snapshot(context.Background())
-	if e != nil || snapshot.Active != "n-0000000000000000" || *snapshot.Nodes[snapshot.Active].Delay != 42 {
+	if e != nil || snapshot.Active != "n-0000000000000000" || *snapshot.Nodes[snapshot.Active].Delay != 42 || snapshot.Mode != "rule" || snapshot.GlobalNow != "VPN" {
 		t.Fatalf("snapshot: %v", e)
 	}
 	if e = core.Select(context.Background(), "Auto"); e != nil {
@@ -176,7 +180,7 @@ func TestUnixControllerUsesFixedRoutesAndSanitizesErrors(t *testing.T) {
 	if e = core.Refresh(context.Background()); ErrorCode(e) != "apply_failed" || strings.Contains(e.Error(), "SECRET") {
 		t.Fatal("error not sanitized")
 	}
-	if len(methods) != 5 {
-		t.Fatal("unexpected request count")
+	if len(methods) != 7 {
+		t.Fatalf("unexpected request count: %d %v", len(methods), methods)
 	}
 }

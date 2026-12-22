@@ -22,7 +22,7 @@ final class InstallController {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final InstallerCore.Session session = new InstallerCore.Session();
     private WeakReference<Observer> observer = new WeakReference<>(null);
-    private volatile String summary = "需要已有 Magisk。首装联网下载核心。";
+    private volatile String summary = "仅 B23 全新安装。需要 Magisk 和 UFI。";
 
     static synchronized InstallController get(Context context) {
         if (instance == null) instance = new InstallController(context.getApplicationContext());
@@ -97,7 +97,7 @@ final class InstallController {
                 update(InstallerCore.Phase.ERROR, "无法保存安装状态，已停止。"); return;
             }
             invokedInstall = true;
-            update(InstallerCore.Phase.INSTALLING, "正在暂存模块并下载核心。最多等待 10 分钟。");
+            update(InstallerCore.Phase.INSTALLING, "校验本地或在线核心，最多等待 10 分钟。");
             ProcessRunner.Result result = root(InstallerCore.installCommand(zip.getAbsolutePath()), 600000);
             InstallerCore.Phase outcome = InstallerCore.classifyInstall(result.exit, result.stdout, result.uncertain, result.overflow);
             if (outcome == InstallerCore.Phase.STAGED) {
@@ -106,7 +106,7 @@ final class InstallController {
             } else if (outcome == InstallerCore.Phase.UNKNOWN) {
                 update(outcome, "安装结果未知，可能仍在执行。请在 Magisk 核实；不能确认已回退。");
             } else {
-                if (prefs.edit().putBoolean("pending", false).commit()) update(outcome, "模块安装未成功。请在 Magisk 核实模块状态。");
+                if (prefs.edit().putBoolean("pending", false).commit()) update(outcome, result.stdout.contains("offline_core_invalid") ? "本地核心校验失败，请核对下载文件。" : "安装未完成，请检查固件、网络和 Magisk 日志。");
                 else update(InstallerCore.Phase.UNKNOWN, "安装状态保存失败。请在 Magisk 核实模块。");
             }
         } catch (IOException error) {

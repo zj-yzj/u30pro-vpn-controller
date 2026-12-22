@@ -1,28 +1,35 @@
 # U30 Pro VPN 管理后端
 
-此目录提供 Go 管理程序、原生屏幕控制桥、固定设备首次安装引擎及测试。`v1.3.0` 提供 Magisk ZIP 和内嵌同一 ZIP 的 Android 安装器，要求已有兼容 Magisk、固定 MU5358/B23/API35 profile 与现有 UFI。设备需事先完成固件和 root 准备；下载者从[安装与恢复](../docs/install.md)开始。已有私有部署的升级需要另行处理。
+`v2.2.0-rc.1` 预发布版只支持已 root 的 MU5358 / B23 / API 35 全新安装。设备需已有可用的 Magisk 和 UFI。先读[安装与恢复](../docs/install.md)。请保留现有安装，本版不提供覆盖升级或配置迁移。实机验收尚未完成。
 
 ## 程序与接口
 
 - `cmd/webctl`：状态读取、加密操作请求、任务执行、订阅规范化和持久化恢复。生产运行目录固定为 `/data/adb/u30pro-vpn`，仅允许 root 执行。
-- `cmd/u30setup`、`internal/installer`：固定 profile/发行清单核验、设备在线获取核心、首装 journal、APK/trust 配置与归属卸载。
+- `cmd/u30setup`、`internal/installer`：固定 profile/发行清单核验、核验本地或在线取得的官方核心、首装 journal、APK/trust 配置与归属卸载。
 - `cmd/nativebridge`：Android 本机应用与管理后端之间的受限控制桥。它检查连接进程身份和本机应用的信任记录，再调用固定命令；不开放新的局域网 TCP 控制端口。
 - `cmd/normalize`：将私有的 Clash/Mihomo inline `proxies` 转为初始 provider 和节点元数据。输入、输出都可能含节点凭据，必须保存在公开仓库之外。
 - `internal/manager`、`internal/subscription`、`internal/nativebridge`：业务逻辑、输入边界、事务恢复及测试。
-- `device/config.yaml`：不含订阅或节点的配置模板。provider 从 root 私有目录加载，controller 使用 Unix socket。
+- `device/config-rule.yaml` 和 `device/config-global.yaml` 分别用于规则分流和全局代理。规则库位于 `device/rules/`。两种模式共用设备私有 provider，分别保存节点选择。controller 通过 Unix socket 工作。
 - `ui/`：网页客户端源码；其依赖与构建说明见该目录中的文件。
 
-网页客户端通过设备已有的 UFI 认证和 root helper 调用后端。UFI-TOOLS 与 Magisk 需事先具备，Mihomo 在准备阶段从固定官方资源在线获取；项目 ZIP/APK 不内嵌其核心。Android 圆屏界面位于 `../native-manager/`，独立安装入口位于 `../installer-app/`。
+网页客户端通过设备已有的 UFI 认证和 root helper 调用后端。UFI-TOOLS 与 Magisk 需事先具备，模块优先核验放在设备 Download 目录的[官方 Mihomo 文件](../docs/install.md#mihomo-核心)，缺失或系统限制访问时尝试官方下载。可读文件校验失败会停止。ZIP 和 APK 都不内嵌核心。Android 圆屏界面位于 `../native-manager/`，独立安装入口位于 `../installer-app/`。
 
 `webctl bootstrap` 在预先建立的 root 私有 Base/web/cache 目录内生成设备身份、合法空 provider 与空节点状态，`desiredEnabled=false`；无外部网络或核心调用。key→provider→state 的断点重入保留已有内容；已有 state 缺少有效 key/provider 时拒绝。`set-enabled=true` 在节点为空时先返回 `not_configured`，不写状态、不调用网关。首次订阅更新成功也保持关闭。旧 `init` 仍要求已有节点数据并保留旧集成语义。
 
+## 管理操作
+
+- 默认规则分流。订阅为 HTTPS 443 或 8443 的 Clash/Mihomo 内联节点。VPN 关闭时直连获取，开启后先经本机代理。仅规则模式允许代理下载失败后直连重试。
+- UFI 使用原有的 2333 端口。VPN 运行时限制客户端访问原厂管理端口 80、443、8080、8443。
+- 仅控制热点和外接个人 Wi-Fi 需要在“外接 Wi-Fi”页保存原厂管理密码。先确认可信 USB 连接可访问 UFI。管理器只保留可用于原厂认证的摘要，请按密码保护。首次实际操作时验证。此版不支持 802.1X。
+- 外接网络模式下可在网页“移除”保存的网络。卸载前切回蜂窝并恢复热点，再清除认证摘要，最后关闭 VPN。检测到外接网络对象时，卸载可能以 `wifi_sta_active` 延后。设备厂商目录中的 Wi-Fi 配置不会随模块自动删除。
+
 ## 手动测速语义
 
-`device/config.yaml` 的 `Subscription` 为 file provider，没有 `health-check`；`VPN` 和 `Auto` 都是 `select` 组，没有周期 `interval` 或 `url-test`。程序不会因状态轮询、打开页面或切换页面而自动测试所有节点。
+两份配置的 `Subscription` 为 file provider，没有 `health-check`；`VPN` 和 `Auto` 都是 `select` 组，没有周期 `interval` 或 `url-test`。程序不会因状态轮询、打开页面或切换页面而自动测试所有节点。
 
 手动批量测速只测试当前订阅节点，并用本轮成功结果更新内层 `Auto` 的选择；外层 `VPN` 的用户选择保留。单节点测速只检查指定的已保存稳定节点 ID，不切换节点或选择组。没有测速记录时，延迟和连通状态可以为空；历史失败记录也不等于当前所有业务访问失败。
 
-VPN 开关和故障恢复保留各自的运行状态检查；VPN 开启时应用订阅还会验证当前出口的 HTTPS 联网。这些检查不等同于周期节点测速；网关 supervisor 的 `healthy()` 检查的是进程、TUN、路由和保护状态，不是向全部节点发送测速请求。
+手动检测出口、VPN 开启时应用订阅和外接 Wi-Fi 的 DNS 检查会产生联网请求。这些检查不等同于周期节点测速；网关 supervisor 的 `healthy()` 检查的是进程、TUN、路由和保护状态，不是向全部节点发送测速请求。
 
 ## 构建与验证
 

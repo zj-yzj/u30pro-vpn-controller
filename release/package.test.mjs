@@ -1,16 +1,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {mkdtemp, mkdir, readFile, writeFile, rm, copyFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {createManifest, renderPinned, zipFiles} from './package.mjs';
+import {createManifest, licenseNames, packageModule, renderPinned, renderSupervisor, sha256, zipFiles} from './package.mjs';
 
 test('Supervisor pins require exactly one placeholder and exact lowercase digests',()=>{
-  const pin='a'.repeat(64), cfg='b'.repeat(64);
-  assert.equal(renderPinned('@@MIHOMO_SHA256@@/@@CONFIG_SHA256@@',pin,cfg),pin+'/'+cfg);
-  for(const source of ['@@MIHOMO_SHA256@@','@@MIHOMO_SHA256@@ @@MIHOMO_SHA256@@ @@CONFIG_SHA256@@'])
-    assert.throws(()=>renderPinned(source,pin,cfg));
-  assert.throws(()=>renderPinned('@@MIHOMO_SHA256@@ @@CONFIG_SHA256@@','A'.repeat(64),cfg));
+  const pins=['a'.repeat(64),'b'.repeat(64),'c'.repeat(64)];
+  const markers=['@@MIHOMO_SHA256@@','@@CONFIG_RULE_SHA256@@','@@CONFIG_GLOBAL_SHA256@@'];
+  const template=markers.join('/');
+  assert.equal(renderPinned(template,...pins),pins.join('/'));
+  for(const marker of markers){
+    assert.throws(()=>renderPinned(template.replace(marker,''),...pins),/placeholder/);
+    assert.throws(()=>renderPinned(template+marker,...pins),/placeholder/);
+  }
+  assert.throws(()=>renderPinned(template+'@@UNEXPECTED_SHA256@@',...pins),/Unrendered/);
+  assert.throws(()=>renderPinned(template,...pins.slice(0,2),'A'.repeat(64)),/digest/);
+});
+test('Actual dual-mode template and reviewed rule sets are packaged together',async t=>{
+  const tmp=await mkdtemp(path.join(tmpdir(),'u30pro-dual-mode-'));
+  t.after(()=>rm(tmp,{recursive:true,force:true}));
+  const root=path.join(tmp,'module'), payload=path.join(root,'payload'), zip=path.join(tmp,'module.zip');
+  await mkdir(path.join(payload,'rules'),{recursive:true});
+  const device=new URL('../web-manager/device/',import.meta.url);
+  const rules=['cn-domain.mrs','cn-ip.mrs','private-domain.mrs'];
+  const pins=JSON.parse(await readFile(new URL('./rules.json',import.meta.url),'utf8'));
+  assert.deepEqual(Object.keys(pins).sort(),rules);
+  for(const name of ['config-rule.yaml','config-global.yaml',...rules.map(rule=>'rules/'+rule)])
+    await copyFile(new URL(name,device),path.join(payload,name));
+  const core='f'.repeat(64), supervisor=await renderSupervisor(payload,core);
+  assert.ok(supervisor.includes(core));
+  assert.doesNotMatch(supervisor,/@@[A-Z0-9_]+@@/);
+  for(const cfg of ['config-rule.yaml','config-global.yaml'])
+    assert.ok(supervisor.includes(sha256(await readFile(path.join(payload,cfg)))));
+  const config=await readFile(path.join(payload,'config-rule.yaml'),'utf8');
+  for(const name of rules) assert.ok(config.includes('/cache/rules/'+name));
+  for(const name of ['module.prop','customize.sh','service.sh','action.sh','uninstall.sh','u30setup',
+    'payload/webctl','payload/webbridge','payload/U30ProVPN.apk','payload/U30ProVPN.txt','payload/control.sh'])
+    await writeFile(path.join(root,name),'fixture');
+  for(const name of licenseNames){
+    const dest=path.join(root,'licenses',name);
+    await mkdir(path.dirname(dest),{recursive:true});
+    await writeFile(dest,'fixture');
+  }
+  await writeFile(path.join(payload,'vpn-service.sh'),supervisor);
+  await packageModule(root,zip);
+  const manifest=JSON.parse(await readFile(path.join(root,'manifest.json'),'utf8'));
+  for(const name of rules){
+    const record=manifest.files.find(f=>f.path==='payload/rules/'+name);
+    assert.equal(record.sha256,pins[name]);
+    assert.equal(record.mode,0o600);
+  }
+  const rule=path.join(payload,'rules','cn-ip.mrs');
+  await writeFile(rule,'wrong rule');
+  await assert.rejects(packageModule(root,zip),/Rule digest mismatch/);
+  await rm(rule);
+  await assert.rejects(packageModule(root,zip),/Required payload missing/);
+  for (const relative of ['config.yaml','system-tune.sh','rules/unreviewed.mrs']){
+    const file=path.join(payload,relative);
+    await writeFile(file,'unreviewed');
+    await assert.rejects(createManifest(root),/Unreviewed module file/);
+    await rm(file);
+  }
+  await writeFile(path.join(root,'licenses','unlisted.txt'),'unreviewed');
+  await assert.rejects(createManifest(root),/Unreviewed module file/);
 });
 test('Manifest records exact bytes, POSIX modes and sorted relative paths without itself',async t=>{
   const root=await mkdtemp(path.join(tmpdir(),'u30pro-package-test-'));

@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-const Version = "1.3.0"
+const Version = "2.2.0-rc.1"
 const ModuleID = "codex_u30pro_vpn"
 const Base = "/data/adb/u30pro-vpn"
 const stageRoot = "/data/adb/.u30pro-vpn-install-" + Version
@@ -48,7 +48,12 @@ type Manifest struct {
 	Files    []FileRecord `json:"files"`
 }
 
-var requiredPaths = []string{"module.prop", "customize.sh", "service.sh", "action.sh", "uninstall.sh", "u30setup", "payload/webctl", "payload/webbridge", "payload/U30ProVPN.apk", "payload/config.yaml", "payload/control.sh", "payload/vpn-service.sh", "payload/U30ProVPN.txt"}
+var requiredPaths = []string{
+	"module.prop", "customize.sh", "service.sh", "action.sh", "uninstall.sh", "u30setup",
+	"payload/webctl", "payload/webbridge", "payload/U30ProVPN.apk", "payload/U30ProVPN.txt",
+	"payload/control.sh", "payload/vpn-service.sh", "payload/config-rule.yaml", "payload/config-global.yaml",
+	"payload/rules/cn-domain.mrs", "payload/rules/cn-ip.mrs", "payload/rules/private-domain.mrs",
+}
 
 func executablePath(p string) bool {
 	return p == "u30setup" || strings.HasSuffix(p, ".sh") || p == "payload/webctl" || p == "payload/webbridge"

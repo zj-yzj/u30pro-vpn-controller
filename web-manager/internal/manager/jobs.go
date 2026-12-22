@@ -72,6 +72,33 @@ type RequestResult struct {
 	Job Job  `json:"job"`
 }
 
+func storeWorkerPayload(job *jobDisk, r Request, encoded string) ([]byte, error) {
+	if r.Action == "wifi-connect" || r.Action == "update-subscription" {
+		job.EnvelopeSHA256 = digest([]byte(encoded))
+		return json.Marshal(encoded)
+	}
+	return json.Marshal(r)
+}
+
+func (m *Manager) workerPayload(job jobDisk, b []byte) (Request, error) {
+	if job.Kind == "wifi-connect" || job.Kind == "update-subscription" {
+		var encoded string
+		if strictJSON(b, &encoded) != nil || digest([]byte(encoded)) != job.EnvelopeSHA256 {
+			return Request{}, fail("invalid_request")
+		}
+		key, err := m.privateKey()
+		if err != nil {
+			return Request{}, err
+		}
+		// Queue already checked freshness and consumed the nonce while holding
+		// manager.lock. Check the same encrypted bytes at their acceptance time.
+		return Decrypt(encoded, key, time.UnixMilli(job.CreatedAt))
+	}
+	var r Request
+	err := strictJSON(b, &r)
+	return r, err
+}
+
 func (m *Manager) Queue(encoded string) (RequestResult, error) {
 	out := RequestResult{}
 	if err := m.storageReady(); err != nil {
@@ -93,7 +120,8 @@ func (m *Manager) Queue(encoded string) (RequestResult, error) {
 	if err != nil {
 		return out, err
 	}
-	r, err := Decrypt(encoded, key, m.Now())
+	acceptedAt := m.Now()
+	r, err := Decrypt(encoded, key, acceptedAt)
 	if err != nil {
 		return out, err
 	}
@@ -105,18 +133,53 @@ func (m *Manager) Queue(encoded string) (RequestResult, error) {
 		return out, fail("storage_failed")
 	}
 	id := hex.EncodeToString(idBytes)
-	requestBytes, _ := json.Marshal(r)
+	if r.Action == "set-device-password" {
+		// Synchronous under manager.lock. Never put the password in a worker
+		// request, command line, state, job record or response.
+		if err = m.saveDevicePassword(r.Password); err != nil {
+			return out, err
+		}
+		msg := "已在设备上保存原厂管理密码，尚未验证"
+		if r.Password == "" {
+			msg = "已清除本机保存的原厂管理密码"
+		}
+		job := jobDisk{Job: Job{ID: id, Kind: r.Action, Status: "succeeded", Message: msg}, CreatedAt: m.Now().UnixMilli()}
+		if err = m.writeJob(job); err != nil {
+			return out, err
+		}
+		return RequestResult{OK: true, Job: job.Job}, nil
+	}
+	job := jobDisk{Job: Job{ID: id, Kind: r.Action, Status: "running", Message: "正在处理"}, CreatedAt: acceptedAt.UnixMilli()}
+	requestBytes, err := storeWorkerPayload(&job, r, encoded)
+	if err != nil {
+		return out, fail("storage_failed")
+	}
 	if err = atomicWrite(m.webPath("job-request.json"), requestBytes, 0600); err != nil {
 		return out, err
 	}
-	job := jobDisk{Job: Job{ID: id, Kind: r.Action, Status: "running", Message: "正在处理"}, CreatedAt: m.Now().UnixMilli()}
-	if r.Action == "probe-nodes" || r.Action == "probe-node" {
+	switch r.Action {
+	case "probe-nodes", "probe-node":
 		job.Message = "正在测速"
+	case "set-mode":
+		job.Message = "正在切换路由模式"
+	case "set-wifi-ap":
+		job.Message = "正在切换 Wi-Fi 热点"
+	case "check-health":
+		job.Message = "正在检测出口连通性"
+	case "set-uplink":
+		job.Message = "正在切换上行网络"
+	case "wifi-scan":
+		job.Message = "正在扫描附近 Wi-Fi"
+	case "wifi-connect":
+		job.Message = "正在连接外部 Wi-Fi"
+	case "wifi-forget":
+		job.Message = "正在移除已保存 Wi-Fi"
 	}
 	if r.Action == "probe-node" {
 		job.NodeID = r.ID
 	}
 	if err = m.writeJob(job); err != nil {
+		os.Remove(m.webPath("job-request.json"))
 		return out, err
 	}
 	executable := filepath.Join(m.Base, "webctl")
@@ -140,6 +203,7 @@ func (m *Manager) Queue(encoded string) (RequestResult, error) {
 	if err = m.writeJob(job); err != nil {
 		cmd.Process.Kill()
 		cmd.Process.Wait()
+		os.Remove(m.webPath("job-request.json"))
 		return out, err
 	}
 	cmd.Process.Release()
@@ -166,9 +230,8 @@ func (m *Manager) Worker(id string) error {
 	if err = m.writeJob(j); err != nil {
 		return err
 	}
-	b, err := readBounded(m.webPath("job-request.json"), 16384)
-	var r Request
-	invalidSingleProbe := func() error {
+	b, err := readBounded(m.webPath("job-request.json"), MaxEnvelope+2)
+	invalidJob := func() error {
 		j.Status = "failed"
 		j.Message = SafeError("invalid_request").Error.Message
 		if err := m.writeJob(j); err != nil {
@@ -177,34 +240,42 @@ func (m *Manager) Worker(id string) error {
 		os.Remove(m.webPath("job-request.json"))
 		return fail("invalid_request")
 	}
-	if err != nil || strictJSON(b, &r) != nil {
-		if j.Kind == "probe-node" {
-			return invalidSingleProbe()
-		}
-		return fail("invalid_request")
+	if err != nil {
+		return invalidJob()
+	}
+	r, err := m.workerPayload(j, b)
+	if err != nil || j.Kind != r.Action || r.Action == "set-device-password" {
+		return invalidJob()
 	}
 	if r.Action == "probe-nodes" && !probeRequestShape(b) {
 		return fail("invalid_request")
 	}
+	if r.Action == "check-health" && !exactProbeFields(b, "v", "issuedAt", "nonce", "action") {
+		return fail("invalid_request")
+	}
+	if r.Action == "wifi-scan" && !exactProbeFields(b, "v", "issuedAt", "nonce", "action") {
+		return fail("invalid_request")
+	}
 	if r.Action == "probe-node" || j.Kind == "probe-node" {
 		if !singleProbeRequestShape(b) || j.Kind != "probe-node" || j.NodeID != r.ID {
-			return invalidSingleProbe()
+			return invalidJob()
 		}
 	}
 	defer func() { os.Remove(m.webPath("job-request.json")) }()
 	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Second)
 	defer cancel()
-	err = m.perform(ctx, r)
+	doneMsg, err := m.performWithMessage(ctx, r)
 	if err != nil {
 		j.Status = "failed"
 		j.Message = SafeError(ErrorCode(err)).Error.Message
 	} else {
 		j.Status = "succeeded"
 		j.Message = "操作已完成"
-		if r.Action == "probe-nodes" {
+		if doneMsg != "" {
+			j.Message = doneMsg
+		} else if r.Action == "probe-nodes" {
 			j.Message = "测速已完成"
-		}
-		if r.Action == "probe-node" {
+		} else if r.Action == "probe-node" {
 			j.Message = "单节点测速已完成"
 		}
 	}

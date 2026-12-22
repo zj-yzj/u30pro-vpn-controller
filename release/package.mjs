@@ -3,10 +3,18 @@ import {readdir,readFile,lstat,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-export const version='1.3.0';
+export const version='2.2.0-rc.1';
 export const moduleId='codex_u30pro_vpn';
+export const ruleNames=['cn-domain.mrs','cn-ip.mrs','private-domain.mrs'];
+export const licenseNames=['PROJECT-LICENSE','THIRD_PARTY_NOTICES.md','APACHE-2.0.txt','FORGE-LICENSE.txt',
+  'go/LICENSE','yaml.v3/LICENSE','yaml.v3/NOTICE','meta-rules-dat/LICENSE'];
+const ruleDigests=JSON.parse(await readFile(new URL('./rules.json',import.meta.url),'utf8'));
+if(Object.keys(ruleDigests).length!==ruleNames.length || ruleNames.some(name=>!/^[a-f0-9]{64}$/.test(ruleDigests[name])))
+  throw Error('Invalid release rule inventory');
 const allowed=new Set(['module.prop','customize.sh','service.sh','action.sh','uninstall.sh','u30setup',
-  'payload/webctl','payload/webbridge','payload/U30ProVPN.apk','payload/config.yaml',
+  'payload/webctl','payload/webbridge','payload/U30ProVPN.apk','payload/config-rule.yaml','payload/config-global.yaml',
+  ...ruleNames.map(name=>'payload/rules/'+name),
+  ...licenseNames.map(name=>'licenses/'+name),
   'payload/control.sh','payload/vpn-service.sh','payload/U30ProVPN.txt']);
 const executable=new Set(['customize.sh','service.sh','action.sh','uninstall.sh','u30setup',
   'payload/webctl','payload/webbridge','payload/control.sh','payload/vpn-service.sh']);
@@ -14,13 +22,22 @@ export const sha256=data=>createHash('sha256').update(data).digest('hex');
 function safe(name){
   if(!/^[A-Za-z0-9_.\-/]+$/.test(name)||name.startsWith('/')||name.split('/').some(p=>!p||p==='.'||p==='..'))throw Error('Unsafe ZIP path');
 }
-export function renderPinned(source,core,config){
-  if(!/^[a-f0-9]{64}$/.test(core)||!/^[a-f0-9]{64}$/.test(config))throw Error('Invalid digest');
-  for(const key of ['MIHOMO_SHA256','CONFIG_SHA256'])
-    if(source.split('@@'+key+'@@').length!==2)throw Error('Expected one '+key+' placeholder');
-  const result=source.replace('@@MIHOMO_SHA256@@',core).replace('@@CONFIG_SHA256@@',config);
-  if(/@@[A-Z_]+@@/.test(result))throw Error('Unrendered placeholder');
+export function renderPinned(source,core,rule,global){
+  let result=source.replace(/\r\n/g,'\n');
+  for(const [key,digest] of Object.entries({MIHOMO_SHA256:core,CONFIG_RULE_SHA256:rule,CONFIG_GLOBAL_SHA256:global})){
+    if(typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest))throw Error('Invalid digest for '+key);
+    const marker='@@'+key+'@@';
+    if(result.split(marker).length!==2)throw Error('Expected one '+key+' placeholder');
+    result=result.replace(marker,digest);
+  }
+  if(/@@[A-Z0-9_]+@@/.test(result))throw Error('Unrendered placeholder');
   return result;
+}
+export async function renderSupervisor(payload,core){
+  const source=await readFile(new URL('../gateway/reference/vpn-service.sh.in',import.meta.url),'utf8');
+  const rule=await readFile(path.join(payload,'config-rule.yaml'));
+  const global=await readFile(path.join(payload,'config-global.yaml'));
+  return renderPinned(source,core,sha256(rule),sha256(global));
 }
 export async function createManifest(root){
   const files=[];
@@ -30,12 +47,15 @@ export async function createManifest(root){
       safe(name);
       const item=path.join(root,name),stat=await lstat(item);
       if(stat.isSymbolicLink())throw Error('Symlink is not a payload');
-      if(stat.isDirectory()){if(name!=='payload'&&name!=='licenses'&&!name.startsWith('licenses/'))throw Error('Unreviewed directory');await walk(name);continue;}
+      if(stat.isDirectory()){if(name!=='payload'&&name!=='payload/rules'&&name!=='licenses'&&!name.startsWith('licenses/'))throw Error('Unreviewed directory');await walk(name);continue;}
       if(!stat.isFile())throw Error('Unreviewed file type');
       if(name==='manifest.json')continue;
-      if(!allowed.has(name)&&!name.startsWith('licenses/'))throw Error('Unreviewed module file: '+name);
+      if(!allowed.has(name))throw Error('Unreviewed module file: '+name);
       const data=await readFile(item);
-      files.push({path:name,bytes:data.length,sha256:sha256(data),mode:executable.has(name)?0o700:0o600});
+      if(!data.length)throw Error('Empty module file: '+name);
+      const digest=sha256(data);
+      if(name.startsWith('payload/rules/')&&digest!==ruleDigests[entry.name])throw Error('Rule digest mismatch: '+name);
+      files.push({path:name,bytes:data.length,sha256:digest,mode:executable.has(name)?0o700:0o600});
     }
   }
   await walk();
@@ -67,12 +87,21 @@ export async function packageModule(root,output){
   for(const name of allowed)if(!manifest.files.some(f=>f.path===name))throw Error('Required payload missing: '+name);
   const manifestData=Buffer.from(JSON.stringify(manifest,null,2)+'\n');
   await writeFile(path.join(root,'manifest.json'),manifestData);
-  const files=await Promise.all(manifest.files.map(async f=>({...f,data:await readFile(path.join(root,f.path))})));
+  const files=await Promise.all(manifest.files.map(async f=>{
+    const data=await readFile(path.join(root,f.path));
+    if(sha256(data)!==f.sha256)throw Error('Payload changed while packaging: '+f.path);
+    return {...f,data};
+  }));
   files.push({path:'manifest.json',mode:0o600,data:manifestData});
   const zip=zipFiles(files);await writeFile(output,zip);
   return {file:path.basename(output),bytes:zip.length,sha256:sha256(zip)};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  if(process.argv.length!==4)throw Error('Usage: node release/package.mjs STAGED_MODULE OUTPUT_ZIP');
-  console.log(JSON.stringify(await packageModule(process.argv[2],process.argv[3])));
+  if(process.argv[2]==='--render'&&process.argv.length===5){
+    const [, , ,payload,core]=process.argv;
+    await writeFile(path.join(payload,'vpn-service.sh'),await renderSupervisor(payload,core),{flag:'wx'});
+  }else{
+    if(process.argv.length!==4)throw Error('Usage: node release/package.mjs STAGED_MODULE OUTPUT_ZIP | --render PAYLOAD CORE_SHA256');
+    console.log(JSON.stringify(await packageModule(process.argv[2],process.argv[3])));
+  }
 }

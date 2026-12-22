@@ -4,8 +4,7 @@
 
 ![U30 Pro data and management paths](assets/architecture.svg)
 
-The web panel and circular-screen app share the Go management layer on the
-device. A separately installed Mihomo process performs proxy forwarding.
+In `v2.2.0-rc.1` the web panel and round screen share the on-device Go manager. Mihomo handles proxy forwarding in a separate process. The drawing illustrates the earlier architecture. For candidate validation, see [Testing](testing.en.md).
 
 ```text
 UFI web panel -> existing UFI authenticated root API --+
@@ -31,8 +30,7 @@ updating both ends and the installation trust record.
 
 The Magisk ZIP and separate `com.codex.u30vpn.installer` APK use identical module
 bytes. The installer APK requests user root consent and invokes
-`magisk --install-module`. It also has no Internet permission; the root helper
-performs official online core acquisition. `u30setup` checks the fixed device,
+`magisk --install-module`. The APK has no Internet permission. The root helper first checks the [official gzip on the device](install.en.md#mihomo-core). If missing or inaccessible, it attempts an online download. `u30setup` checks the fixed device,
 file manifest and network baseline, stages module files during preparation, then
 reconciles runtime, APK, trust and commit after reboot.
 
@@ -47,15 +45,19 @@ add a LAN TCP administration listener. The web panel relies on UFI's existing
 root authentication; request encryption does not replace the security of that
 environment or of the rooted firmware.
 
+## Routing and uplinks
+
+Rule mode starts from `config-rule.yaml` with three bundled MRS rule sets. Global mode uses `config-global.yaml`. Both read the same on-device subscription and remember independent node selections. Changing the uplink and selecting a routing mode are separate operations.
+
+External mode turns off the hotspot and uses `wlan0` for personal Wi-Fi while the computer connects by USB. Enter the stock admin password only on a trusted connection. Treat its on-device authentication digest like a password. Wi-Fi profiles live separately in vendor storage and can remain after uninstall. See [External Wi-Fi](usage.en.md#external-wi-fi).
+
 ## Manual latency measurements
 
-Node measurement jobs are queued by explicit batch-refresh or single-node test
-actions. A single-node test does not change the selected exit. Status reads
+Tap “测速” on the device or “手动测速” on the web for a full test. Web Refresh only reads state. A single-node test does not change the selected exit. Status reads
 retrieve existing results and do not initiate measurements.
 
 The foreground interface and optional floating entry read local status and
-visibility. Subscription updates perform one-time
-configuration and selected-exit validation. The reference configuration has
+visibility. Exit checks, subscription updates and DNS checks while joining external Wi-Fi can use the network. The reference configuration has
 neither periodic provider health checks nor a URLTest group.
 
 ## Gateway reference

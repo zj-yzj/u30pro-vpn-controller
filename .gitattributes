@@ -1,4 +1,4 @@
-* text=auto
+* text=auto eol=lf
 *.sh text eol=lf
 *.sh.in text eol=lf
 *.go text eol=lf
@@ -9,3 +9,7 @@
 *.yaml text eol=lf
 *.md text eol=lf
 *.ps1 text eol=lf
+
+*.mrs binary
+*.list text eol=lf
+*.png binary

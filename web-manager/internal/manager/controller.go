@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -21,7 +22,10 @@ func shortContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), 25*time.Second)
 }
 
-type UnixController struct{ Socket string }
+type UnixController struct {
+	Socket  string
+	BaseDir string
+}
 
 func (c *UnixController) call(ctx context.Context, method, path string, payload any, out any) error {
 	_, err := c.callStatus(ctx, method, path, payload, out, 8<<20)
@@ -72,6 +76,15 @@ func (c *UnixController) callStatus(ctx context.Context, method, path string, pa
 type nativeGroup struct {
 	Now string   `json:"now"`
 	All []string `json:"all"`
+}
+type nativeConfig struct {
+	Mode string `json:"mode"`
+}
+type nativeConnections struct {
+	Connections []struct {
+		ID     string   `json:"id"`
+		Chains []string `json:"chains"`
+	} `json:"connections"`
 }
 
 const (
@@ -133,7 +146,95 @@ func (c *UnixController) Snapshot(ctx context.Context) (NativeSnapshot, error) {
 	for _, p := range provider.Proxies {
 		s.Nodes[p.Name] = p.node()
 	}
+	var cfg nativeConfig
+	if err := c.call(ctx, http.MethodGet, "/configs", nil, &cfg); err != nil {
+		return NativeSnapshot{}, err
+	}
+	s.Mode = strings.ToLower(strings.TrimSpace(cfg.Mode))
+	var global nativeGroup
+	if err := c.call(ctx, http.MethodGet, "/proxies/GLOBAL", nil, &global); err != nil {
+		return NativeSnapshot{}, err
+	}
+	s.GlobalNow = global.Now
+	s.GlobalAll = global.All
 	return s, nil
+}
+
+// SwitchMode reloads Mihomo between the fixed dual configs
+// (config-rule.yaml / config-global.yaml), enforces GLOBAL == VPN (zero DIRECT
+// fallback), flushes Mihomo DNS cache, and surgically closes ONLY DIRECT
+// connections when requested so proxied sessions stay uninterrupted.
+func (c *UnixController) SwitchMode(ctx context.Context, configPath, expectedMode, selectedID string, closeDirect bool) (int, error) {
+	base := c.BaseDir
+	if base == "" {
+		base = BasePath
+	}
+	rulePath := filepath.Join(base, "config-rule.yaml")
+	globalPath := filepath.Join(base, "config-global.yaml")
+	if configPath != rulePath && configPath != globalPath {
+		return 0, fail("invalid_request")
+	}
+	if expectedMode != ModeRule && expectedMode != ModeGlobal {
+		return 0, fail("invalid_request")
+	}
+	if selectedID != "Auto" && !stableID.MatchString(selectedID) {
+		return 0, fail("invalid_node")
+	}
+	if err := c.call(ctx, http.MethodPut, "/configs?force=true", map[string]string{"path": configPath}, nil); err != nil {
+		return 0, fail("mode_switch_failed")
+	}
+	if err := c.Select(ctx, selectedID); err != nil {
+		return 0, fail("mode_switch_failed")
+	}
+	// P0 Guard: Verify GLOBAL selector is strictly locked to VPN (never DIRECT).
+	var global nativeGroup
+	if err := c.call(ctx, http.MethodGet, "/proxies/GLOBAL", nil, &global); err != nil {
+		return 0, fail("mode_switch_failed")
+	}
+	if global.Now != "VPN" {
+		if err := c.call(ctx, http.MethodPut, "/proxies/GLOBAL", map[string]string{"name": "VPN"}, nil); err != nil {
+			return 0, fail("mode_switch_failed")
+		}
+		if err := c.call(ctx, http.MethodGet, "/proxies/GLOBAL", nil, &global); err != nil || global.Now != "VPN" {
+			return 0, fail("mode_switch_failed")
+		}
+	}
+	if err := c.call(ctx, http.MethodPost, "/cache/dns/flush", nil, nil); err != nil {
+		return 0, fail("mode_switch_failed")
+	}
+	closed := 0
+	if closeDirect {
+		var conns nativeConnections
+		if err := c.call(ctx, http.MethodGet, "/connections", nil, &conns); err != nil {
+			return closed, fail("mode_switch_failed")
+		}
+		for _, conn := range conns.Connections {
+			if conn.ID == "" {
+				continue
+			}
+			isDirect := false
+			for _, ch := range conn.Chains {
+				if strings.EqualFold(ch, "DIRECT") {
+					isDirect = true
+					break
+				}
+			}
+			if isDirect {
+				code, err := c.callStatus(ctx, http.MethodDelete, "/connections/"+url.PathEscape(conn.ID), nil, nil, 64<<10)
+				if err != nil && code != http.StatusNotFound {
+					return closed, fail("mode_switch_failed")
+				}
+				if err == nil {
+					closed++
+				}
+			}
+		}
+	}
+	var cfg nativeConfig
+	if err := c.call(ctx, http.MethodGet, "/configs", nil, &cfg); err != nil || !strings.EqualFold(strings.TrimSpace(cfg.Mode), expectedMode) {
+		return closed, fail("mode_switch_failed")
+	}
+	return closed, nil
 }
 
 // Probe is deliberately never called by Snapshot. It has no caller-controlled
@@ -318,6 +419,14 @@ func (c *UnixController) Select(ctx context.Context, id string) error {
 		return fail("invalid_node")
 	}
 	return c.call(ctx, http.MethodPut, "/proxies/VPN", map[string]string{"name": id}, nil)
+}
+func (c *UnixController) ResetConnectionsAndDNS(ctx context.Context) error {
+	errConn := c.call(ctx, http.MethodDelete, "/connections", nil, nil)
+	errDNS := c.call(ctx, http.MethodPost, "/cache/dns/flush", nil, nil)
+	if errConn != nil && errDNS != nil {
+		return errConn
+	}
+	return nil
 }
 func (c *UnixController) Health(ctx context.Context) error {
 	roots, rootErr := androidRoots()

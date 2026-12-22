@@ -37,4 +37,40 @@ let s=await mockBridge.status();await mockBridge.request(s,'set-enabled',{enable
 test('Mock bridge exercises encrypted power-off and persistent desired state',()=>{assert.equal(s.running,false);assert.equal(s.desiredEnabled,false);assert.equal(s.job.status,'succeeded');});
 const oldCount=s.nodes.length;await mockBridge.request(s,'update-subscription',{url:'https://fail.example/test'});await new Promise(r=>setTimeout(r,1250));s=await mockBridge.status();
 test('Mock failed subscription update preserves earlier node list',()=>{assert.equal(s.job.status,'failed');assert.equal(s.nodes.length,oldCount);});
+test('v2.0 dual-mode, check-health, and wifi-ap envelopes validate cleanly',()=>{
+  const sm=decrypt(logic.envelope(keys.publicKey,'set-mode',{mode:'global',closeDirect:true},1700000000123));
+  assert.equal(sm.action,'set-mode');assert.equal(sm.mode,'global');assert.equal(sm.closeDirect,true);
+  assert.throws(()=>logic.validateAction('set-mode',{mode:'direct'}),/INVALID_INPUT/);
+  const ch=decrypt(logic.envelope(keys.publicKey,'check-health',{},1700000000123));
+  assert.equal(ch.action,'check-health');assert.deepEqual(Object.keys(ch).sort(),['action','issuedAt','nonce','v']);
+  const wf=decrypt(logic.envelope(keys.publicKey,'set-wifi-ap',{enabled:false},1700000000123));
+  assert.equal(wf.action,'set-wifi-ap');assert.equal(wf.enabled,false);
+  const cs=logic.cleanStatus({ok:true,running:true,desiredEnabled:true,state:'degraded',routingMode:'global',activeMode:'global',globalTarget:'VPN',degradedReason:'exit_unreachable',nodes:[],selectedId:'Auto',subscription:{configured:true},device:{batteryPct:60,batteryTempC:33.2,socTempC:39.1,directPowerProtect:true,usbOnline:true,wifiApEnabled:false,uplinkActive:'wifi_sta',wifiStaEnabled:true,wifiStaConnected:true,wifiStaSsid:'Campus-5G',wifiStaIp:'198.51.100.4',wifiStaRssi:-54,wifiStaFirewall:true,wifiScan:[{ssid:'Campus-5G',rssi:-54,freq:5180,security:'wpa2'}],wifiSaved:[{id:0,ssid:'Campus-5G',security:'wpa2'}]}});
+  assert.equal(cs.state,'degraded');assert.equal(cs.routingMode,'global');assert.equal(cs.device.batteryPct,60);assert.equal(cs.device.wifiApEnabled,false);
+  assert.equal(cs.device.uplinkActive,'wifi_sta');assert.equal(cs.device.wifiStaFirewall,true);assert.equal(cs.device.wifiScan.length,1);assert.equal(cs.device.wifiSaved.length,1);
+});
+test('Phase 3 uplink Wi-Fi STA envelopes validate strictly',()=>{
+  const su=decrypt(logic.envelope(keys.publicKey,'set-uplink',{uplink:'wifi_sta',restoreAp:false},1700000000123));
+  assert.equal(su.action,'set-uplink');assert.equal(su.uplink,'wifi_sta');assert.equal(su.restoreAp,false);
+  assert.throws(()=>logic.validateAction('set-uplink',{uplink:'eth0'}),/INVALID_INPUT/);
+  const ws=decrypt(logic.envelope(keys.publicKey,'wifi-scan',{},1700000000123));
+  assert.equal(ws.action,'wifi-scan');assert.deepEqual(Object.keys(ws).sort(),['action','issuedAt','nonce','v']);
+  const wc=decrypt(logic.envelope(keys.publicKey,'wifi-connect',{ssid:'Campus 5G',security:'wpa2',password:'pass12345'},1700000000123));
+  assert.equal(wc.action,'wifi-connect');assert.equal(wc.ssid,'Campus 5G');assert.equal(wc.password,'pass12345');
+  assert.throws(()=>logic.validateAction('wifi-connect',{ssid:'Enterprise',security:'eap',identity:'user',password:'example'}),/INVALID_INPUT/);
+  assert.throws(()=>logic.validateAction('wifi-connect',{ssid:'OpenNet',security:'open',password:'shouldfail'}),/INVALID_INPUT/);
+  assert.throws(()=>logic.validateAction('wifi-connect',{ssid:'ShortPW',security:'wpa2',password:'1234'}),/INVALID_INPUT/);
+  const wf=decrypt(logic.envelope(keys.publicKey,'wifi-forget',{networkId:2},1700000000123));
+  assert.equal(wf.action,'wifi-forget');assert.equal(wf.networkId,2);
+  assert.throws(()=>logic.validateAction('wifi-forget',{networkId:-1}),/INVALID_INPUT/);
+});
+test('Optional device credential stays inside the encrypted envelope and can be cleared',()=>{
+  for(const password of [' leading space ','测试','']){
+    const request=decrypt(logic.envelope(keys.publicKey,'set-device-password',{password},1700000000123));
+    assert.equal(request.password,password);assert.equal(request.action,'set-device-password');
+  }
+  for(const password of [null,'a\nb','x'.repeat(257),'密'.repeat(86)])assert.throws(()=>logic.validateAction('set-device-password',{password}),/INVALID_INPUT/);
+  const d=logic.cleanStatus({...fakeStatus,device:{wifiControlConfigured:true,password:'ignored'}}).device;
+  assert.equal(d.wifiControlConfigured,true);assert.ok(!('password' in d));
+});
 console.log(JSON.stringify({passed,realDeviceCalls:0}));

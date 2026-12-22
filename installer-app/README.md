@@ -1,4 +1,6 @@
-# Thin Android installer
+# U30 Pro Android installer
+
+**v2.2.0-rc.1 is a prerelease for fresh installations on rooted MU5358 / B23 only.** Existing installs have no upgrade or configuration migration path. Check [Installation and recovery](../docs/install.en.md) before proceeding. Magisk can replace pending content for the same module ID before a manual ZIP runs its checks. The APK checks both active and staged module directories first.
 
 This separate `com.codex.u30vpn.installer` application embeds the exact release
 Magisk ZIP supplied at build time. It requires existing, compatible Magisk 28.1
@@ -6,11 +8,7 @@ or later and user-approved `su` access. It calls the documented
 `magisk --install-module` command; it does not write Magisk module directories
 itself. Both the ZIP and APK entry points require a reboot.
 
-The APK requests **no INTERNET permission**. The module's root helper downloads
-the fixed official Mihomo asset during preparation, verifies HTTPS certificates,
-and checks compressed/decompressed sizes and SHA-256 hashes. First installation
-therefore requires working device Internet access. The APK cannot substitute a
-network ZIP or a user-supplied module URL for its embedded asset.
+The APK requests **no INTERNET permission**. The root helper checks the U30 Pro’s `/sdcard/Download/mihomo-android-arm64-v8-v1.19.32.gz` first. If the file is absent or read access is restricted, it attempts a download from the pinned HTTPS location. A readable file that fails verification stops installation. Both paths check the compressed and decompressed sizes and SHA-256. For the [official file and verification details](../docs/install.en.md#mihomo-core), see the installation guide. The APK only installs its embedded module.
 
 The central 164 x 164 pixel area of the 240 x 240 circular screen contains all
 content and controls. Installation runs on one process-wide worker; closing the
@@ -24,7 +22,7 @@ A zero exit plus the exact `U30PRO_MODULE_STAGED` output line marks the module
 as staged and enables the reboot button. Boot reconciliation runs after reboot;
 the installer then asks the user to verify the module and open the controller.
 The Open control button is available whenever a control app is installed,
-independently of the module's boot stage.
+independently of the module’s boot stage. The everyday app is `com.codex.u30vpn`. Installation checks its exact package name, unique UID, APK path and SHA-256 so it can coexist with the installer.
 
 Build without Gradle using PowerShell 7, JDK 17+, Android Platform 35 and Android
 Build Tools 35. Supply explicit local toolchain paths or standard SDK environment
@@ -35,20 +33,20 @@ variables:
 ./installer-app/build.ps1 -JavaHome $env:JAVA_HOME -AndroidJar /path/android.jar -BuildTools /path/build-tools -ModuleZip /path/U30ProVPN.zip -OutputDir /absolute/external/apk-output
 ```
 
-The module must contain one root `module.prop` with version `1.3.0`.
+The module must contain one root `module.prop` with version `2.2.0-rc.1`.
 The builder generates `BuildConfig` with that version and the exact copied ZIP
 size/hash, runs host tests, and writes `U30ProVPNInstaller-unsigned.apk` and
 `build-manifest.json`. Android source minSdk is 26, targetSdk is 35 and the
-versionCode is 130100. Only build-time Java constants can select the embedded ZIP.
+versionCode is 220001. Only build-time Java constants can select the embedded ZIP.
 
-Signing is opt-in: pass all of `-Keystore`, `-KeystorePasswordFile`, `-KeyAlias`.
+To sign the APK, pass all of `-Keystore`, `-KeystorePasswordFile`, `-KeyAlias`.
 The script never searches for or creates an identity. Signed output is
 `U30ProVPNInstaller.apk`; `signature-verification.txt` contains public APK
 signature verification and certificate fingerprints. The build manifest hashes
 the final signed bytes and records the embedded module's identity. Release
 licenses and notices travel inside the embedded module ZIP.
 
-Host tests check actual file preservation on asset corruption/truncation/size
+Hardware installation, networking and removal remain unverified for this candidate. Host tests check file preservation on asset corruption/truncation/size
 overflow, argument quoting, Magisk version/CLI validation, stage-result rules,
 repeat/timeout state safety, a real subprocess output flood and deadline. See
 [Testing](../docs/testing.en.md) for the full test scope and device-validation record.

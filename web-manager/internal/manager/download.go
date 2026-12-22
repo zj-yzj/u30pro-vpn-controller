@@ -29,9 +29,31 @@ func publicIPv4(ip netip.Addr) bool {
 	}
 	return true
 }
+func allowedSubPort(port string) bool {
+	return port == "" || port == "443" || port == "8443"
+}
+func effectiveSubPort(u *url.URL) string {
+	if p := u.Port(); p != "" {
+		return p
+	}
+	return "443"
+}
+func forbiddenSubHost(host string) bool {
+	h := strings.ToLower(strings.TrimSuffix(host, "."))
+	if h == "" || h == "localhost" || h == "ufi.ztedevice.com" {
+		return true
+	}
+	if strings.HasSuffix(h, ".local") || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".internal") {
+		return true
+	}
+	if literal, err := netip.ParseAddr(h); err == nil {
+		return !publicIPv4(literal)
+	}
+	return false
+}
 func subscriptionURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
-	if err != nil || len(raw) > 8192 || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" || (u.Port() != "" && u.Port() != "443") || strings.ContainsAny(u.Hostname(), "%\\\x00\r\n") {
+	if err != nil || len(raw) > 8192 || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" || !allowedSubPort(u.Port()) || strings.ContainsAny(u.Hostname(), "%\\\x00\r\n") {
 		return nil, fail("invalid_request")
 	}
 	return u, nil
@@ -81,9 +103,10 @@ func pinnedTransport(ctx context.Context, u *url.URL, roots *x509.CertPool) (*ht
 		}
 	}
 	host := u.Hostname()
+	port := effectiveSubPort(u)
 	return &http.Transport{Proxy: nil, DisableKeepAlives: true, DisableCompression: true, ResponseHeaderTimeout: 12 * time.Second, TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12, ServerName: host}, DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 		for _, ip := range addresses {
-			conn, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp4", net.JoinHostPort(ip.String(), "443"))
+			conn, err := (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "tcp4", net.JoinHostPort(ip.String(), port))
 			if err == nil {
 				return conn, nil
 			}
@@ -94,7 +117,29 @@ func pinnedTransport(ctx context.Context, u *url.URL, roots *x509.CertPool) (*ht
 		return nil, fail("download_failed")
 	}}, nil
 }
+func proxyTransport(u *url.URL, proxyAddr string, roots *x509.CertPool) (*http.Transport, error) {
+	if forbiddenSubHost(u.Hostname()) {
+		return nil, fail("download_failed")
+	}
+	proxyURL, err := url.Parse(proxyAddr)
+	if err != nil || proxyURL.Scheme != "http" || proxyURL.Hostname() != "127.0.0.1" {
+		return nil, fail("download_failed")
+	}
+	return &http.Transport{
+		Proxy:                 http.ProxyURL(proxyURL),
+		DisableKeepAlives:     true,
+		DisableCompression:    true,
+		ResponseHeaderTimeout: 15 * time.Second,
+		TLSClientConfig:       &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12, ServerName: u.Hostname()},
+	}, nil
+}
 func Download(ctx context.Context, raw string) ([]byte, error) {
+	return downloadWithTransport(ctx, raw, "")
+}
+func DownloadViaProxy(ctx context.Context, raw, proxyAddr string) ([]byte, error) {
+	return downloadWithTransport(ctx, raw, proxyAddr)
+}
+func downloadWithTransport(ctx context.Context, raw, proxyAddr string) ([]byte, error) {
 	roots, err := androidRoots()
 	if err != nil {
 		return nil, err
@@ -106,13 +151,19 @@ func Download(ctx context.Context, raw string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	for redirects := 0; redirects <= 4; redirects++ {
-		transport, err := pinnedTransport(ctx, u, roots)
+		var transport *http.Transport
+		if proxyAddr != "" {
+			transport, err = proxyTransport(u, proxyAddr, roots)
+		} else {
+			transport, err = pinnedTransport(ctx, u, roots)
+		}
 		if err != nil {
 			return nil, fail("download_failed")
 		}
 		client := &http.Client{Transport: transport, Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 		if err != nil {
+			transport.CloseIdleConnections()
 			return nil, fail("download_failed")
 		}
 		req.Header.Set("User-Agent", "clash.meta/1.19.32")

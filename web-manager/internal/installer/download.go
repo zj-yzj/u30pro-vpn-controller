@@ -105,10 +105,16 @@ func downloadPinned(ctx context.Context, client *http.Client, pin corePin, targe
 	if resp.StatusCode != http.StatusOK || (resp.ContentLength >= 0 && resp.ContentLength != pin.CompressedBytes) || resp.Header.Get("Content-Encoding") != "" {
 		return problem("download_failed")
 	}
+	return unpackPinned(resp.Body, pin, target)
+}
+
+// The installer never executes from shared storage. Both inputs go through
+// the same bounded gzip, SHA-256 and ELF checks before private publication.
+func unpackPinned(src io.Reader, pin corePin, target string) error {
 	// Read no more than either declared size plus one. A proxy or origin cannot
 	// cause unbounded memory/disk use, and gzip checksum errors remain fatal.
 	compressedHash := sha256.New()
-	compressed := &countedReader{r: io.TeeReader(io.LimitReader(resp.Body, pin.CompressedBytes+1), compressedHash)}
+	compressed := &countedReader{r: io.TeeReader(io.LimitReader(src, pin.CompressedBytes+1), compressedHash)}
 	z, e := gzip.NewReader(compressed)
 	if e != nil {
 		return problem("download_failed")

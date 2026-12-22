@@ -14,6 +14,16 @@ foreach ($records in @(@('module.prop','module.prop'),@('module.prop','unlisted'
 }
 Write-Output 'VERIFY_PATH_TESTS_OK: traversal, duplicate and unlisted records refused.'
 $hash='a'*64
+$certLine="Signer #1 certificate SHA-256 digest: $hash"
+if ((Get-SigningCertificateDigest @('Signer #1 certificate DN: test', $certLine)) -cne $hash) {
+    throw 'Certificate fingerprint was not isolated from the public subject.'
+}
+foreach ($lines in @(@(), @("Signer #1 certificate SHA-256 digest: short"), @($certLine,$certLine))) {
+    $rejected=$false
+    try { $null=Get-SigningCertificateDigest $lines } catch { $rejected=$true }
+    if (!$rejected) { throw 'Invalid or duplicate signer accepted.' }
+}
+Write-Output 'VERIFY_CERTIFICATE_TESTS_OK: one signer required.'
 $null=Read-ChecksumInventory @("$hash  a.apk","$hash  b.zip") @('a.apk','b.zip')
 foreach ($lines in @(@(),@("$hash  a.apk"),@("$hash  a.apk","$hash  a.apk"),@("$hash  a.apk","$hash  b.zip","$hash  extra.txt"))) {
     $rejected=$false

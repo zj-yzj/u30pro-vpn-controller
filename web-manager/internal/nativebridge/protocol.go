@@ -166,7 +166,9 @@ func (s *Service) Authorize(ctx context.Context, peerUID uint32) error {
 	if err != nil || peerUID != t.UID {
 		return errDenied
 	}
-	uid, err := s.Run(ctx, CmdPath, []string{"package", "list", "packages", "-U", PackageName}, 16384)
+	// Query all packages sharing the verified peer UID. A name filter also
+	// matches the installer and would miss unrelated packages on a shared UID.
+	uid, err := s.Run(ctx, CmdPath, []string{"package", "list", "packages", "-U", "--uid", strconv.FormatUint(uint64(t.UID), 10)}, 16384)
 	if err != nil || !packageUIDMatches(uid, t.UID) {
 		return errDenied
 	}
