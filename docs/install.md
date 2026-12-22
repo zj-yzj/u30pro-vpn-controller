@@ -2,9 +2,9 @@
 
 [English](install.en.md) · [设备准备](setup.md) · [项目首页](../README.md) · [使用说明](usage.md) · [常见问题](faq.md)
 
-**`v2.2.0-rc.1` 为预发布版，仅限已 root 的 U30 Pro B23 全新安装。** 在设备上选择 Magisk ZIP 或 Android 安装器 APK，二者安装同一模块。已有任何版本或自用部署时，请保留现状。本版没有覆盖升级、换签或迁移流程。
+**`v2.2.0-rc.2` 支持已 root 的 U30 Pro B23 全新安装，也可从未改动的官方 v1.3.0 升级。** 已装 v1.3.0 请直接看[保留订阅升级指南](upgrade.md)，不要先卸载。rc.1、其他版本、修改版和手工部署请保留现状。
 
-本候选版尚未完成实机全新安装、联网和卸载验收。早期自用版本的验证只作历史参考，详见[测试记录](testing.md)。本安装器不获取 root，也不刷写固件。
+本候选版尚未完成实机全新安装、升级、联网和卸载验收。早期自用版本的验证只作历史参考，详见[测试记录](testing.md)。本安装器不获取 root，也不刷写固件。
 
 设备还没有 root，或者尚未安装 UFI？先看[从设备准备到 VPN 可用](setup.md)，其中有 B23 root 记录和 UFI 准备步骤。
 
@@ -21,27 +21,28 @@
 | SELinux | 系统本来就为 `Permissive`；安装器不修改 SELinux 级别 |
 | 热点网络 | `br0`，`192.168.0.1/24`，IPv4 forwarding 已开启，SFP 基线为 `1` |
 | 首次部署 | 没有 `/data/adb/u30pro-vpn`、同包控制应用或冲突的专用网络对象；`/data/adb/modules/codex_u30pro_vpn` 与 `/data/adb/modules_update/codex_u30pro_vpn` 均不存在 |
+| 原版升级 | [从官方 v1.3.0 升级](upgrade.md)时保留旧模块、控制应用和数据。关掉 VPN，等操作结束，不要有待重启的模块 |
 | 订阅录入 | 已安装 UFI-TOOLS，能够登录并使用其认证 root 接口 |
-| 核心与空间 | U30 Pro 可读取[预先下载的核心](#mihomo-核心)，或能访问官方 GitHub 发布资源。需通过安装器空间检查 |
+| 核心与空间 | 升级复用校验通过的旧核心。全新安装时 U30 Pro 需能读取[预先下载的核心](#mihomo-核心)，或能访问官方 GitHub 发布资源。需通过安装器空间检查 |
 
 其他固件、KernelSU、APatch、其他热点和 OpenWrt 暂不支持。APK 的 `minSdk 26` 是编译声明，不扩大上表范围。安装前请保留现有可用网络和设备恢复入口。
 
 Magisk 版本码是最低检查值，不是升级建议。若使用[本文记录的 B23 root 套件](root-b23.md)，其说明指定配套 `28103`，应先完成对应的环境修复和重启检查。
 
-**手动安装 ZIP 前，确认 Magisk 没有同 ID `codex_u30pro_vpn` 的已安装或待重启模块。** Magisk 可能在项目检查前替换同 ID 的 `modules_update` 暂存内容；APK 入口会提前检查这两个目录。目录归属不明时先停止核查，安装期间也不要同时使用两个入口。
+**手动安装 ZIP 前，确认 Magisk 没有同 ID `codex_u30pro_vpn` 的待重启模块。** Magisk 可能在检查前替换同 ID 的 `modules_update` 暂存内容。全新安装还要求没有同 ID 的已安装模块。只用一个安装入口，现有目录归属不明时请停止。
 
 ## 下载哪些文件
 
-从 [v2.2.0-rc.1 预发布页](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1) 的 Assets 下载同一版本的附件。
+从 [v2.2.0-rc.2 预发布页](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) 的 Assets 下载同一版本的附件。
 
 | 文件 | 用途 |
 | --- | --- |
-| [`U30ProVPN-2.2.0-rc.1-Magisk.zip`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN-2.2.0-rc.1-Magisk.zip) | 用 Magisk 安装模块 |
-| [`U30ProVPN-2.2.0-rc.1-Installer.apk`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN-2.2.0-rc.1-Installer.apk) | 可选的 U30 Pro 本机安装入口，内嵌同一个 ZIP |
-| [`U30ProVPN.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN.txt) | 首次录入订阅需要的 UFI 网页插件，两种入口都需手动导入 |
-| [`SHA256SUMS`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/SHA256SUMS) | 下载文件的 SHA-256 校验清单 |
-| [`APK-CERTIFICATE.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/APK-CERTIFICATE.txt) | APK 签名信息与证书指纹 |
-| [`release-manifest.json`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/release-manifest.json) | 版本、文件身份与构建来源 |
+| [`U30ProVPN-2.2.0-rc.2-Magisk.zip`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Magisk.zip) | 用 Magisk 安装模块 |
+| [`U30ProVPN-2.2.0-rc.2-Installer.apk`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Installer.apk) | 可选的 U30 Pro 本机安装入口，内嵌同一个 ZIP |
+| [`U30ProVPN.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) | 两种入口都需要的 UFI 插件。升级后停用旧插件，换用这份文件 |
+| [`SHA256SUMS`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS) | 下载文件的 SHA-256 校验清单 |
+| [`APK-CERTIFICATE.txt`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/APK-CERTIFICATE.txt) | APK 签名信息与证书指纹 |
+| [`release-manifest.json`](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/release-manifest.json) | 版本、文件身份与构建来源 |
 
 切勿把 ZIP 解压后直接复制到设备运行目录。
 
@@ -51,7 +52,9 @@ Magisk 版本码是最低检查值，不是升级建议。若使用[本文记录
 
 ## Mihomo 核心
 
-两个安装包都不内嵌 Mihomo。安装器优先读取 U30 Pro 本机的固定版本文件。**离线准备仅覆盖核心安装**，后续下载订阅和使用节点仍需要网络。
+两个安装包都不内嵌 Mihomo。[从 v1.3.0 升级](upgrade.md)时会校验并复用原有核心。以下是全新安装的准备步骤。
+
+安装器优先读取 U30 Pro 本机的固定版本文件。**离线准备仅覆盖核心安装**，后续下载订阅和使用节点仍需要网络。
 
 | 场景 | 在安装模块前完成 |
 | --- | --- |
@@ -72,8 +75,10 @@ Magisk 版本码是最低检查值，不是升级建议。若使用[本文记录
 
 ## 方式一：使用 Magisk ZIP
 
+下列两种流程适用于全新安装。升级用户请按[升级步骤](upgrade.md)核对原有节点，无需重新录入订阅。
+
 1. 把模块 ZIP 传到 **U30 Pro 本机**，按上节准备好核心来源。
-2. 在 Magisk 的“模块”中选择从本地存储安装，选中 `U30ProVPN-2.2.0-rc.1-Magisk.zip`。
+2. 在 Magisk 的“模块”中选择从本地存储安装，选中 `U30ProVPN-2.2.0-rc.2-Magisk.zip`。
 3. 等待核心校验，确认 Magisk 显示模块已暂存后重启。这一步只暂存模块，不开启 VPN，也不改动热点路由或安装控制 APK。
 4. 重启并等初始化完成，在 Magisk 模块卡片点“操作 / Action”，打开“VPN 控制”。首次应显示 **VPN 已关闭、无节点、未保存订阅**。
 5. 按下文导入 UFI 插件并录入订阅。
@@ -82,8 +87,8 @@ Magisk 版本码是最低检查值，不是升级建议。若使用[本文记录
 
 安装器要装在 **U30 Pro 上**。它的包名为 `com.codex.u30vpn.installer`；日常圆屏控制应用为 `com.codex.u30vpn`。
 
-1. 通过已有的设备管理方式安装 `U30ProVPN-2.2.0-rc.1-Installer.apk`，打开“U30 Pro VPN 安装”。如需安装来源权限，按系统提示授权。
-2. 点“安装模块”，在 Magisk 提示中允许本次 root 授权。
+1. 通过已有的设备管理方式安装 `U30ProVPN-2.2.0-rc.2-Installer.apk`，打开“U30 Pro VPN 安装”。如需安装来源权限，按系统提示授权。
+2. 点“安装 / 升级”，在 Magisk 提示中允许本次 root 授权。
 3. 等待“模块已暂存”，再点“现在重启”，或稍后自行重启。应用不会自动重启。
 4. 重启后打开安装器，点“打开控制”，也可使用 Magisk 模块 Action。首次应为 VPN 关闭、未配置订阅，然后继续下文。
 
@@ -95,7 +100,7 @@ Magisk 版本码是最低检查值，不是升级建议。若使用[本文记录
 确认连接目标是 U30 Pro 后，在下载目录执行；有多个连接时先选择正确的设备：
 
 ```sh
-adb install "U30ProVPN-2.2.0-rc.1-Installer.apk"
+adb install "U30ProVPN-2.2.0-rc.2-Installer.apk"
 adb shell am start --user 0 -n com.codex.u30vpn.installer/.MainActivity
 ```
 
@@ -123,8 +128,9 @@ ADB 用于安装和打开 APK，模块安装仍需设备已有 Magisk 和本次 
 
 ## 重启、重复安装与恢复
 
-- 首次启动会生成本机管理密钥，创建空 provider 和节点列表，VPN 关闭。
+- 全新安装后首次启动会生成本机管理密钥，创建空 provider 和节点列表，VPN 关闭。
 - 后续重启读取已保存的 VPN 开关状态。上次为开启时，需等 Android 和网关就绪；这段冷启动时间不保证所有客户端流量受隧道或阻断保护，有此要求时请等 VPN 运行后再接入客户端。
+- [从 v1.3.0 升级](upgrade.md)会保留原订阅、缓存节点、选中项和管理密钥，选择全局代理，保持 VPN 关闭。升级重启中断时可再重启一次，不保证自动回退或降级 APK。
 - 同一候选版的首装中断后，启动流程只继续可核验的原安装事务，保留已有密钥和已提交配置。不要复制其他设备的信任记录。
 - 已有运行目录、已安装或待重启的同 ID 模块、已有同包控制应用都可能阻止首装。请勿删除旧安装来强行通过检查。
 - Magisk 禁用模块影响后续启动。禁用前先退出外接 Wi-Fi、恢复热点并关闭 VPN。卸载请按下面的顺序操作。
@@ -135,7 +141,7 @@ ADB 用于安装和打开 APK，模块安装仍需设备已有 Magisk 和本次 
 2. 若仍在外接或纯 USB 模式，点“切回 5G + 恢复热点”，确认外接已退出、热点已开启。若之前保存过原厂管理密码，再点“清除已保存信息”。此操作只删除插件的认证摘要，不更改原厂密码。
 3. 关闭 VPN，确认客户端恢复原厂联网。最后在 Magisk 中移除模块并按提示重启。控制 APK 必须与本版的安装身份匹配。
 
-安装器会保留 root 私有备份，其中可能含订阅、节点凭据、密钥、状态和未清除的认证摘要。请勿公开。单独移除安装器或控制 APK 无法卸载模块，UFI 插件可在 UFI 中另行移除。
+从 v1.3.0 升级的设备还会保留[升级前的原运行目录](upgrade.md)。安装器会保留 root 私有备份，其中可能含订阅、节点凭据、密钥、状态和未清除的认证摘要。请勿公开。单独移除安装器或控制 APK 无法卸载模块，UFI 插件可在 UFI 中另行移除。
 
 **清理延后（cleanup deferred）** 时，请保留运行目录 `/data/adb/u30pro-vpn`、安装记录、私有备份和恢复入口。`wifi_sta_active` 表示检测到外接网络相关对象，先检查是否已切回蜂窝及是否有其他组件占用。仍在外接时请先退出。启动早期也可能要等 Android 包管理或网络服务就绪。若 Magisk 已删除模块目录，见下文的人工恢复说明。
 

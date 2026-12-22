@@ -7,15 +7,15 @@ Install Node.js 18 or newer, npm, Go 1.27 or a compatible toolchain, and JDK 17.
 Android builds also require Android Platform 35 and Build Tools 35.
 SDKs and signing identities are supplied by the person building the project.
 
-For a fresh installation, use the [v2.2.0-rc.1 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1)
-and [installation guide](install.en.md). Hardware acceptance for this build is pending.
+For installation, use the [v2.2.0-rc.2 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2)
+and the [installation](install.en.md) or [v1.3.0 upgrade](upgrade.en.md) guide. A locally signed build cannot update an app signed with another key. Hardware acceptance for this build is pending.
 
 ## Build both release entries
 
 `release/build.ps1` requires PowerShell 7 and builds Linux/arm64 `u30setup`, `webctl` and `webbridge`, signs
 the circular control APK, renders fixed supervisor digests and packages a Magisk
 ZIP. It then embeds those exact ZIP bytes in the separate installer APK.
-The ZIP includes `config-rule.yaml`, `config-global.yaml` and three local MRS rule sets pinned in `release/rules.json`. Installation verifies Mihomo from a [preloaded file or online download](install.en.md#mihomo-core).
+The ZIP includes `config-rule.yaml`, `config-global.yaml` and three local MRS rule sets pinned in `release/rules.json`. Upgrades verify and reuse the existing Mihomo binary. Fresh installs verify Mihomo from a [preloaded file or online download](install.en.md#mihomo-core).
 
 Start from a clean Git checkout. Install locked dependencies using `npm ci` or use the external runtime below. Set variables for your toolchain, a **fresh empty directory
 outside the checkout** and a dedicated release keystore, password file and alias.
@@ -33,8 +33,8 @@ release signer explicitly. Keep a dedicated
 release identity separate from the development device, reuse it for subsequent
 releases and back it up privately. Store keys and password files outside the checkout.
 
-Upload only `U30ProVPN-2.2.0-rc.1-Magisk.zip`,
-`U30ProVPN-2.2.0-rc.1-Installer.apk`, `U30ProVPN.txt`, `APK-CERTIFICATE.txt`,
+Upload only `U30ProVPN-2.2.0-rc.2-Magisk.zip`,
+`U30ProVPN-2.2.0-rc.2-Installer.apk`, `U30ProVPN.txt`, `APK-CERTIFICATE.txt`,
 `release-manifest.json` and `SHA256SUMS`. The output `work/` directory contains
 intermediate files and is not an asset. For the standalone installer build with
 `-ModuleZip`, parameters and host tests, see [installer documentation](../installer-app/README.md).

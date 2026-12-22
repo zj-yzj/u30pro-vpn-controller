@@ -69,6 +69,9 @@ type fakeHost struct {
 	installed           bool
 	installerUID        string
 	unknownAPK          bool
+	rejectUpdate        bool
+	lateCompletion      bool
+	changeUID           bool
 	calls               []string
 	space               uint64
 	fs                  *sandboxFiles
@@ -205,12 +208,25 @@ func (h *fakeHost) Run(ctx context.Context, name string, args ...string) ([]byte
 	}
 	return nil, errors.New("unexpected command " + key)
 }
-func (h *fakeHost) InstallAPK(ctx context.Context, p string, size int64) ([]byte, error) {
+func (h *fakeHost) InstallAPK(ctx context.Context, p string, size int64, replace bool) ([]byte, error) {
+	if replace != h.installed {
+		return nil, errors.New("wrong APK replacement flag")
+	}
+	if replace && h.rejectUpdate {
+		return nil, errors.New("package manager rejected update")
+	}
+	if replace && h.changeUID {
+		h.uid = "10567"
+	}
 	h.streamedInstalls++
 	old := h.forbidDirectInstall
 	h.forbidDirectInstall = false
 	defer func() { h.forbidDirectInstall = old }()
-	return h.Run(ctx, "/system/bin/pm", "install", "-S", "123")
+	out, err := h.Run(ctx, "/system/bin/pm", "install", "-S", "123")
+	if replace && h.lateCompletion {
+		return nil, context.DeadlineExceeded
+	}
+	return out, err
 }
 func (h *fakeHost) FreeBytes(string) (uint64, error) { return h.space, nil }
 func (h *fakeHost) Lock(p string) (func(), error) {
@@ -246,7 +262,7 @@ func fixtureEngine(t *testing.T) (*Engine, *fakeHost, *sandboxFiles, string) {
 	apk, _ := os.ReadFile(fs.Local(module + "/payload/U30ProVPN.apk"))
 	host := &fakeHost{fs: fs, props: map[string]string{"ro.product.model": "MU5358", "ro.product.device": "MU5358", "ro.product.cpu.abi": "arm64-v8a", "ro.build.version.sdk": "35", "ro.build.display.id": "U30ProV1.0.0B23", "sys.boot_completed": "1"}, space: 1 << 30, apk: apk, uid: "10123", ready: true}
 	e := NewWith(host, fs)
-	e.bootstrap = func(base string) error { return manager.NewForTest(base).Bootstrap() }
+	e.manager = manager.NewForTest
 	return e, host, fs, module
 }
 func TestCheckRejectsWrongProfileWithoutGlobalWrites(t *testing.T) {
@@ -297,7 +313,7 @@ func preparedFixture(t *testing.T, e *Engine, fs *sandboxFiles, module string) {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(fs.Local(module + "/manifest.json"))
-	p := prepared{1, Version, sum(b), pins.RawSHA256, pins.RawBytes}
+	p := prepared{1, Version, sum(b), pins.RawSHA256, pins.RawBytes, ""}
 	data, _ := json.Marshal(p)
 	fs.Atomic(module+"/prepared.json", data, 0600)
 	_ = m

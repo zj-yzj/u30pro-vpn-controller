@@ -1,6 +1,6 @@
 id=codex_u30pro_vpn
 name=U30 Pro VPN Controller
 version=@@VERSION@@
-versionCode=220001
+versionCode=220002
 author=zj-yzj
-description=Fresh install for rooted MU5358/U30 Pro B23 with Magisk. VPN starts OFF; your own subscription and existing UFI-TOOLS are required.
+description=Fresh install or stock 1.3.0 upgrade on rooted MU5358 B23. Turn VPN off first. Reboot, then import the matching UFI plugin.

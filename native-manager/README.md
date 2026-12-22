@@ -1,8 +1,8 @@
 # U30 Pro native VPN controller
 
-The v2.2.0-rc.1 prerelease (version code 13) provides the Java touchscreen companion to the on-device manager. It targets the U30 Pro's physically circular 240 × 240 panel. Interactive controls fit inside a centered 164 × 164 pixel safe area.
+The v2.2.0-rc.2 prerelease (version code 14) provides the Java touchscreen companion to the on-device manager. It targets the U30 Pro's physically circular 240 × 240 panel. Interactive controls fit inside a centered 164 × 164 pixel safe area.
 
-This directory contains the everyday control app and its standalone build. The separate [Android installer](../installer-app/README.md) and Magisk ZIP provide first installation for the fixed device profile. Prepare root and Magisk first, then follow [Installation and recovery](../docs/install.en.md) ([中文](../docs/install.md)). This candidate is for fresh installations only. Keep existing deployments in place. Hardware acceptance is pending.
+This directory contains the everyday control app and its standalone build. The separate [Android installer](../installer-app/README.md) and Magisk ZIP provide installation for the fixed device profile. Prepare root and Magisk first, then follow [Installation and recovery](../docs/install.en.md) ([中文](../docs/install.md)). This candidate supports fresh installations and [upgrades from official v1.3.0](../docs/upgrade.en.md) only. Hardware acceptance is pending.
 
 Use Magisk's module Action or the installer's Open control button after reboot. First installation has an empty node list and VPN off. Enter your own URL through the existing UFI plugin before enabling; the circular Subscription page updates an already saved URL. The optional overlay needs separate user consent.
 
@@ -14,7 +14,7 @@ Use Magisk's module Action or the installer's Open control button after reboot. 
 - Bottom Test tests the whole list. Test actions require VPN to be running and never start it implicitly. Progress and delay results appear in the list.
 - More: update the subscription already saved by the root-side manager, configure the optional Home-screen shortcut (whose badge reflects live state and routing mode), manually refresh status, or exit. Enter a new subscription URL through the existing web manager.
 
-Rule mode is the default. Rule and Global retain separate manual choices. To control the hotspot, first confirm UFI access over a trusted USB data connection and save the stock admin password under “外接 Wi-Fi”. The plugin keeps an authentication digest on the device. It is not required for basic VPN use. Joining external Wi-Fi turns off the hotspot. Use the web panel to scan, connect or remove personal networks. 802.1X is unsupported. See [External Wi-Fi](../docs/usage.en.md#external-wi-fi) before uninstalling.
+Fresh installations use Rule mode. Upgrades from v1.3.0 use Global mode, keep the previous node choice and leave VPN off. Rule and Global retain separate manual choices. To control the hotspot, first confirm UFI access over a trusted USB data connection and save the stock admin password under “外接 Wi-Fi”. The plugin keeps an authentication digest on the device. It is not required for basic VPN use. Joining external Wi-Fi turns off the hotspot. Use the web panel to scan, connect or remove personal networks. 802.1X is unsupported. See [External Wi-Fi](../docs/usage.en.md#external-wi-fi) before uninstalling.
 
 External node measurements are initiated manually. Foreground refreshes and the optional shortcut poll local status; they do not initiate measurements, change a node or download a subscription. Manual exit checks, subscription updates, DNS checks on Wi-Fi join and normal VPN traffic use the network. Exiting the activity leaves the gateway's selected state unchanged.
 
@@ -24,7 +24,7 @@ The APK requests Android overlay, foreground-service, special-use foreground-ser
 
 Commands use the local abstract Unix socket and existing encrypted request protocol. The app requires a root peer. The bridge checks that Package Manager reports the controller as the only application for the trusted UID. The root-side bridge validates the caller's UID, package identity and pinned APK. A new build or signing identity needs corresponding root-side trust provisioning.
 
-Android updates require the same signing certificate as the installed app. Release signing uses a dedicated identity outside the checkout. The first installer accepts only its fixed release APK and provisions the actual UID/path plus pinned digest; it refuses unknown existing same-package apps. Coordinate later signer/APK-pin changes with the installation and recovery procedure.
+Android updates require the same signing certificate as the installed app. Release signing uses a dedicated identity outside the checkout. The installer checks the release APK against its pinned digest and records its actual UID and path. It accepts an existing controller for upgrade only after verifying the official v1.3.0 installation. Coordinate later signer/APK-pin changes with the installation and recovery procedure.
 
 ## Build
 

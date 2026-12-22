@@ -1,4 +1,4 @@
-// Package installer implements the fixed-profile, first-install-only Magisk
+// Package installer implements the fixed-profile Magisk
 // lifecycle. Runtime paths and upstream core pins are deliberately not CLI inputs.
 package installer
 
@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-const Version = "2.2.0-rc.1"
+const Version = "2.2.0-rc.2"
 const ModuleID = "codex_u30pro_vpn"
 const Base = "/data/adb/u30pro-vpn"
 const stageRoot = "/data/adb/.u30pro-vpn-install-" + Version

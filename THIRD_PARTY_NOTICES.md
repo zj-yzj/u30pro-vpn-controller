@@ -2,7 +2,7 @@
 
 The root MIT license covers the original controller code and documentation.
 It does not replace the licenses of the following dependencies or external
-programs. The controller source and v2.2.0-rc.1 installer packages do not bundle
+programs. The controller source and v2.2.0-rc.2 installer packages do not bundle
 firmware, upstream tool repositories, UFI authentication assets, signing
 identities, or a Mihomo executable. Separate third-party B23 root and UFI
 installation archives are described below; the controller's MIT license does
@@ -49,7 +49,7 @@ not cover those collections.
   its Unix HTTP controller. This repository does not distribute that executable
   or its source. A release that adds the executable must separately handle its
   license, notices, and corresponding-source requirements.
-- The `v2.2.0-rc.1` Magisk ZIP and Android installer APK do not embed the
+- The `v2.2.0-rc.2` Magisk ZIP and Android installer APK do not embed the
   executable. Their device-side preparation accepts a local copy or downloads the pinned official
   upstream asset directly with TLS, size and digest verification. This project
   makes no complete corresponding-source distribution claim for that separately
@@ -59,7 +59,7 @@ not cover those collections.
 
 Three bundled data sets come from [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat/tree/72a5474a02fc0877e3471fb9fe37c6c9ddc012cd/geo) at revision `72a5474a02fc0877e3471fb9fe37c6c9ddc012cd`. They are separate from the controller code. The [upstream license](https://github.com/MetaCubeX/meta-rules-dat/blob/master/LICENSE) is included as [GPL v3](third_party/licenses/meta-rules-dat/LICENSE). Upstream describes its data sources, including Loyalsoldier and blackmatrix7, in its [README](https://github.com/MetaCubeX/meta-rules-dat#readme).
 
-The [corresponding rule lists and reproduction steps](https://github.com/zj-yzj/u30pro-vpn-controller/tree/v2.2.0-rc.1/third_party/rule-source) are distributed in the source tree for this release. The device uses the three local MRS files. It does not download updated rule lists in the background.
+The [corresponding rule lists and reproduction steps](https://github.com/zj-yzj/u30pro-vpn-controller/tree/v2.2.0-rc.2/third_party/rule-source) are distributed in the source tree for this release. The device uses the three local MRS files. It does not download updated rule lists in the background.
 
 ## UFI-TOOLS, Magisk, and Android: integration environment
 
@@ -72,7 +72,7 @@ The control and installer apps use Android platform APIs. The installer calls
 the existing Magisk CLI after user root consent; it does not ship Magisk. The
 gateway startup reference is for an already rooted device. No copied UFI HTML,
 requests.js, CryptoJS bundle, Magisk package, Android SDK, or root/flash tool is
-included in the controller source or v2.2.0-rc.1 installer packages. Names and
+included in the controller source or v2.2.0-rc.2 installer packages. Names and
 interface markers identifying those integrations are retained accurately.
 
 ## Separate B23 root toolkit archive

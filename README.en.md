@@ -1,10 +1,12 @@
 # U30 Pro VPN Controller
 
-[中文](README.md) · [Release candidate](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1) · [Stable v1.3.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) · [Installation and recovery](docs/install.en.md)
+[中文](README.md) · [Upgrade from v1.3.0](docs/upgrade.en.md) · [Release candidate](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) · [Stable v1.3.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) · [Installation and recovery](docs/install.en.md)
 
 Switch VPN on the ZTE U30 Pro’s round screen, select a node, or import your subscription through UFI on a phone or computer. Hotspot and USB clients share the gateway. Rule and Global modes remember your choices separately. The controls are in Chinese.
 
-> **v2.2.0-rc.1 is a prerelease for fresh installations on rooted MU5358 / B23 only.** Keep existing installations in place. This release cannot migrate older or custom setups. Host checks and package validation are complete. Hardware acceptance is pending. [Test coverage](docs/testing.en.md)
+> **Already on the official v1.3.0? [Upgrade to v2.2.0-rc.2](docs/upgrade.en.md) without uninstalling.** Turn VPN off, install the update, reboot and replace the UFI plugin. The upgrade keeps your subscription and node choice, selects Global mode and leaves VPN off.
+>
+> This prerelease supports fresh installs and upgrades from unmodified v1.3.0 on rooted MU5358 / B23 devices. It cannot upgrade rc.1 or private builds. Host simulations do not cover real hardware. [Test coverage](docs/testing.en.md)
 
 ![Round-screen and web controls](docs/assets/overview.svg)
 
@@ -16,10 +18,10 @@ Check for **U30ProV1.0.0B23**, Android API 35, arm64-v8a, working Magisk 28.1 or
 
 | Download | How to use it |
 | --- | --- |
-| [Installer APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN-2.2.0-rc.1-Installer.apk) | Recommended for first use. Open on the U30 Pro and grant the requested Magisk permission |
-| [Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN-2.2.0-rc.1-Magisk.zip) | Alternatively, install the intact ZIP from the Modules tab in Magisk |
-| [UFI plugin](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN.txt) | Required for either installer. Import `U30ProVPN.txt` after rebooting |
-| [SHA256SUMS](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/SHA256SUMS) | Verify downloads using the [installation guide](docs/install.en.md) |
+| [Installer APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Installer.apk) | Recommended for first use. Open on the U30 Pro and grant the requested Magisk permission |
+| [Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Magisk.zip) | Alternatively, install the intact ZIP from the Modules tab in Magisk |
+| [UFI plugin](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) | Required for either installer. Import `U30ProVPN.txt` after rebooting |
+| [SHA256SUMS](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS) | Verify downloads using the [installation guide](docs/install.en.md) |
 
 If the hotspot cannot reach GitHub, place the [original Mihomo archive](https://github.com/MetaCubeX/mihomo/releases/download/v1.19.32/mihomo-android-arm64-v8-v1.19.32.gz) in `/sdcard/Download/` **on the hotspot itself**. Keep the exact filename. The installer tries a download if the file is missing or access is denied. A checksum failure stops installation. [Offline preparation](docs/install.en.md#mihomo-core)
 
@@ -30,7 +32,7 @@ If the hotspot cannot reach GitHub, place the [original Mihomo archive](https://
 
 ## Everyday use
 
-- **Rule mode** is the default. Local and matching mainland traffic can go direct. In **Global mode**, clients use the VPN group by default.
+- Fresh installations default to **Rule mode**. Local and matching mainland traffic can go direct. In **Global mode**, clients use the VPN group by default.
 - Swipe left on a node and tap “测速” for its latency. The bottom button tests the whole list. Results are in milliseconds. No scheduled full-list tests run.
 - Check the exit on demand from “设备” (Device). Protection during early boot is not guaranteed.
 - VPN mode restricts several stock WebUI ports. UFI stays on port 2333. Only switch VPN off for the stock interface when direct traffic is acceptable.

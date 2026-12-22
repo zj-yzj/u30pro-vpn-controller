@@ -2,13 +2,13 @@
 
 [中文](usage.md) · [Home](../README.en.md) · [Installation and recovery](install.en.md) · [FAQ](faq.en.md)
 
-**v2.2.0-rc.1 is a prerelease for fresh installations only.** VPN starts off with no subscription or nodes. Hardware acceptance is pending. See [Testing](testing.en.md). The controls are in Chinese.
+**v2.2.0-rc.2 is a prerelease.** Fresh installations start with VPN off and no subscription or nodes. After [upgrading from official v1.3.0](upgrade.en.md), replace the old plugin, check your saved subscription, node selection and Global mode, then enable VPN manually. Hardware acceptance is pending. See [Testing](testing.en.md). The controls are in Chinese.
 
 ## Before using a device
 
 1. On a trusted connection to the U30 Pro, sign in to [UFI](http://192.168.0.1:2333/). Use “插件功能 → 添加插件(.txt文件) → 提交” (Plugins → Add .txt plugin → Submit) to import `U30ProVPN.txt` from the same release.
-2. Open “订阅” (Subscription), enter your own HTTPS URL, tap “保存并更新” (Save and update) and wait for nodes to appear.
-3. Select a node and tap “开启 VPN” (Enable VPN). Rule mode is the default. Wait for the running state before checking connectivity on a hotspot or USB client.
+2. On a fresh installation, open “订阅” (Subscription), enter your own HTTPS URL, tap “保存并更新” (Save and update) and wait for nodes to appear.
+3. Select a node and tap “开启 VPN” (Enable VPN). Fresh installations default to Rule mode. Wait for the running state before checking connectivity on a hotspot or USB client.
 
 Basic VPN controls work without saving a stock admin password in the plugin. UFI itself may request that password during login. See [External Wi-Fi](#external-wi-fi) before controlling the hotspot or changing the uplink.
 
@@ -26,7 +26,7 @@ Open “VPN 控制” with the Magisk module’s **Action** or the installer’s
 
 | Mode | Client routing |
 | --- | --- |
-| 规则分流 (Rule, default) | Local networks and destinations matching the included China domain and IP rules may connect directly. Other traffic follows the selected node. |
+| 规则分流 (Rule, default for fresh installs) | Local networks and destinations matching the included China domain and IP rules may connect directly. Other traffic follows the selected node. |
 | 全局代理 (Global) | Client traffic defaults to the VPN group. The web option to close existing direct connections is checked by default when switching to Global. |
 
 Each mode remembers your manual choice. On the first switch, the controller keeps the current node if available, otherwise it uses `Auto`. Switching modes can interrupt existing connections. With VPN off, the setting applies on the next start.

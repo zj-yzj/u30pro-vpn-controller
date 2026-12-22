@@ -9,28 +9,32 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"u30pro/webmanager/internal/manager"
 )
 
 type Result struct {
-	OK             bool   `json:"ok"`
-	Version        string `json:"version"`
-	State          string `json:"state"`
-	Complete       bool   `json:"complete"`
-	Deferred       bool   `json:"deferred,omitempty"`
-	RebootRequired bool   `json:"rebootRequired,omitempty"`
-	Backup         string `json:"backup,omitempty"`
+	OK              bool   `json:"ok"`
+	Version         string `json:"version"`
+	State           string `json:"state"`
+	Complete        bool   `json:"complete"`
+	Deferred        bool   `json:"deferred,omitempty"`
+	RebootRequired  bool   `json:"rebootRequired,omitempty"`
+	upgradeInstance string
+	Backup          string `json:"backup,omitempty"`
 }
 type Engine struct {
-	host      Host
-	fs        Filesystem
-	core      corePin
-	client    *http.Client
-	bootstrap func(string) error
+	host    Host
+	fs      Filesystem
+	core    corePin
+	client  *http.Client
+	manager func(string) *manager.Manager
+	legacy  legacyPins
 }
 
 func New() *Engine { return NewWith(SystemHost{}, OSFiles{}) }
 func NewWith(host Host, files Filesystem) *Engine {
-	return &Engine{host: host, fs: files, core: upstreamCore, bootstrap: bootstrapManager}
+	return &Engine{host: host, fs: files, core: upstreamCore, manager: runtimeManager, legacy: stockV130()}
 }
 func result(state string) Result { return Result{OK: true, Version: Version, State: state} }
 func (e *Engine) run(ctx context.Context, name string, args ...string) (string, error) {
@@ -336,20 +340,27 @@ func (e *Engine) Check(ctx context.Context, module string) (Result, error) {
 			return Result{}, err
 		}
 	} else {
-		if e.exists("/data/adb/modules/"+ModuleID) || e.exists("/data/adb/modules_update/"+ModuleID) {
+		if e.exists(updateModule) {
 			return Result{}, problem("existing_installation")
 		}
 	}
 	if err := e.profile(ctx, true); err != nil {
 		return Result{}, err
 	}
-	if e.exists(Base) || e.exists(stageRoot) || e.exists(journalPath) {
+	if e.exists(stageRoot) || e.exists(journalPath) || e.exists(oldStage) || (!e.exists(Base) && e.exists(oldJournal)) {
 		return Result{}, problem("existing_installation")
 	}
-	if module == "/data/adb/modules_update/"+ModuleID && e.exists("/data/adb/modules/"+ModuleID) {
-		return Result{}, problem("existing_installation")
-	}
-	if err := e.packageAbsent(ctx); err != nil {
+	var instance string
+	if e.exists(Base) || (module != liveModule && e.exists(liveModule)) {
+		if module == liveModule {
+			return Result{}, problem("existing_installation")
+		}
+		old, err := e.checkUpgrade(ctx)
+		if err != nil {
+			return Result{}, err
+		}
+		instance = old.Instance
+	} else if err := e.packageAbsent(ctx); err != nil {
 		return Result{}, err
 	}
 	if err := e.networkProfile(ctx); err != nil {
@@ -360,31 +371,40 @@ func (e *Engine) Check(ctx context.Context, module string) (Result, error) {
 		return Result{}, problem("insufficient_space")
 	}
 	r := result("supported")
+	r.upgradeInstance = instance
+	if instance != "" {
+		r.State = "upgrade_supported"
+	}
 	r.Complete = true
 	return r, nil
 }
 
 type prepared struct {
-	Schema         int    `json:"schema"`
-	Version        string `json:"version"`
-	ManifestSHA256 string `json:"manifestSha256"`
-	CoreSHA256     string `json:"coreSha256"`
-	CoreBytes      int64  `json:"coreBytes"`
+	Schema          int    `json:"schema"`
+	Version         string `json:"version"`
+	ManifestSHA256  string `json:"manifestSha256"`
+	CoreSHA256      string `json:"coreSha256"`
+	CoreBytes       int64  `json:"coreBytes"`
+	UpgradeInstance string `json:"upgradeInstance,omitempty"`
 }
 
-func (e *Engine) validatePrepared(module, manifestHash string) error {
+func (e *Engine) preparedInfo(module, manifestHash string) (prepared, error) {
+	var p prepared
 	if !e.fs.Safe(module+"/prepared.json", 0600, false) || !e.fs.Safe(module+"/core", 0700, true) || !e.fs.Safe(module+"/core/mihomo", 0700, false) {
-		return problem("not_prepared")
+		return p, problem("not_prepared")
 	}
 	b, err := e.read(module+"/prepared.json", 4096)
-	var p prepared
 	if err != nil || decodeStrict(b, &p) != nil || p.Schema != 1 || p.Version != Version || p.ManifestSHA256 != manifestHash || p.CoreSHA256 != e.core.RawSHA256 || p.CoreBytes != e.core.RawBytes {
-		return problem("not_prepared")
+		return p, problem("not_prepared")
 	}
-	return verifyFile(e.fs.Local(module+"/core/mihomo"), p.CoreBytes, p.CoreSHA256)
+	if p.UpgradeInstance != "" && !validInstance(p.UpgradeInstance) {
+		return p, problem("not_prepared")
+	}
+	return p, verifyFile(e.fs.Local(module+"/core/mihomo"), p.CoreBytes, p.CoreSHA256)
 }
 func (e *Engine) Prepare(ctx context.Context, module string) (Result, error) {
-	if _, err := e.Check(ctx, module); err != nil {
+	check, err := e.Check(ctx, module)
+	if err != nil {
 		return Result{}, err
 	}
 	_, mh, err := e.packageFiles(module)
@@ -392,8 +412,9 @@ func (e *Engine) Prepare(ctx context.Context, module string) (Result, error) {
 		return Result{}, err
 	}
 	if e.exists(module + "/prepared.json") {
-		if err = e.validatePrepared(module, mh); err != nil {
-			return Result{}, err
+		p, readErr := e.preparedInfo(module, mh)
+		if readErr != nil || p.UpgradeInstance != check.upgradeInstance {
+			return Result{}, problem("not_prepared")
 		}
 	} else {
 		if err = e.mkdir(module + "/core"); err != nil {
@@ -403,6 +424,10 @@ func (e *Engine) Prepare(ctx context.Context, module string) (Result, error) {
 		if e.exists(target) {
 			if !e.fs.Safe(target, 0700, false) || verifyFile(e.fs.Local(target), e.core.RawBytes, e.core.RawSHA256) != nil {
 				return Result{}, problem("not_prepared")
+			}
+		} else if check.upgradeInstance != "" {
+			if err = e.copyPinned(Base+"/mihomo", target, e.core.RawBytes, e.core.RawSHA256, 0700); err != nil {
+				return Result{}, err
 			}
 		} else if found, localErr := loadOfflineCore(e.fs.Local(offlineCorePath), e.core, e.fs.Local(target)); found {
 			if localErr != nil {
@@ -420,7 +445,7 @@ func (e *Engine) Prepare(ctx context.Context, module string) (Result, error) {
 				return Result{}, err
 			}
 		}
-		if err = e.save(module+"/prepared.json", prepared{1, Version, mh, e.core.RawSHA256, e.core.RawBytes}); err != nil {
+		if err = e.save(module+"/prepared.json", prepared{1, Version, mh, e.core.RawSHA256, e.core.RawBytes, check.upgradeInstance}); err != nil {
 			return Result{}, err
 		}
 	}

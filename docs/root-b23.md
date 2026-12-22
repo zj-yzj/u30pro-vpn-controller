@@ -6,7 +6,7 @@
 
 本项目核对了包内脚本；其中 `magisk.img` 与实测设备的 `init_boot_b` 回读一致，`tos.bin` 与 `trustos_b` 回读的对应前缀一致。这能确认这份包与实测设备的关系，不能保证另一台同型号设备的启动链也匹配。本次整理文档没有重新刷写设备。
 
-**[下载 B23 第三方工具包存档 ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-rootkit-archive-20261019/U30Pro-B23-RootKit-Archive-20261019.zip)** · [存档 Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/b23-rootkit-archive-20261019)。这是维护者提供的历史套件镜像，日期 `20261019` 表示本次存档，不是上游版本或官方发布，也不属于 VPN 控制器 v2.2.0-rc.1 安装包。**已有可用 root 时跳过此存档**，继续核对 Magisk 和 UFI。
+**[下载 B23 第三方工具包存档 ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/b23-rootkit-archive-20261019/U30Pro-B23-RootKit-Archive-20261019.zip)** · [存档 Release](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/b23-rootkit-archive-20261019)。这是维护者提供的历史套件镜像，日期 `20261019` 表示本次存档，不是上游版本或官方发布，也不属于 VPN 控制器 v2.2.0-rc.2 安装包。**已有可用 root 时跳过此存档**，继续核对 Magisk 和 UFI。
 
 存档共有 **98 个文件条目：91 个保留原始字节的套件文件，位于 `B23-RootKit/`，另加 7 个存档说明与元数据文件**。已移除两份运行日志、一个 PDB 调试符号文件和一个零字节提示文件。解压后从 `B23-RootKit/` 使用原有目录结构；存档不包含本机原厂备份，也没有补充完整恢复方案。
 
@@ -102,6 +102,6 @@ adb -s SERIAL shell am start -n com.topjohnwu.magisk/com.topjohnwu.magisk.ui.Mai
 
 ## 4. 接上 UFI 和 VPN
 
-完成历史环境核验后，回到[准备流程第 3 步](setup.md#3-安装-ufi-并确认高级功能)检查 UFI 高级功能。仅当设备符合[全新安装条件](install.md#安装前确认)时才考虑 v2.2.0-rc.1 候选版。此次预发布尚未完成实机安装验收。
+完成历史环境核验后，回到[准备流程第 3 步](setup.md#3-安装-ufi-并确认高级功能)检查 UFI 高级功能。仅当设备符合[安装条件](install.md#安装前确认)时才考虑 v2.2.0-rc.2 候选版。此次预发布尚未完成实机安装验收。
 
 UFI 安装材料已提供[完整存档 ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/U30Pro-UFI-Tools-Archive-20261019.zip)和[单独的 4.1.2 APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/UFI-TOOLS_WEB_V4.1.2_20260819_1854.apk)，不必另找本地文件夹。完整存档含 Windows 安装器 1.6、手册和辅助工具；它不替代本节的 root 准备。按[准备流程第 3 步](setup.md#3-安装-ufi-并确认高级功能)安装，已有可用 UFI 时跳过。UFI-TOOLS 的作者为 Minikano / kanoqwq，各组件保留自己的许可，不能用本项目的 MIT 许可概括整套外部文件。

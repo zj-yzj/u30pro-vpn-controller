@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'verify-paths.ps1')
 $root = Split-Path $PSScriptRoot -Parent
-$version = '2.2.0-rc.1'
+$version = '2.2.0-rc.2'
 $coreSHA = 'bb9afbd48717f92d59e07da35fb694b83d40d6edb63eb9033c2ee4174137d195'
 $utf8 = [Text.UTF8Encoding]::new($false)
 function Checked([string]$Exe,[string[]]$Arguments) {
@@ -103,14 +103,16 @@ $report=[ordered]@{
     moduleId='codex_u30pro_vpn';magiskMinimum=28100
     signingCertificateSHA256=$nativeCert
     profile=[ordered]@{model='MU5358';device='MU5358';firmware='U30ProV1.0.0B23';abi='arm64-v8a';api=35;selinux='Permissive'}
-    initialState='VPN OFF; empty subscription and nodes';freshInstallOnly=$true
+    initialState='VPN OFF; empty on fresh install, global mode and saved nodes on upgrade';freshInstallOnly=$false
+    upgradeFrom=@('1.3.0');upgradeRequiresStoppedVPN=$true
+    upgradeSourceManifestSHA256='0769e6e6f4a14814766523471db872a395502f0fdaa3ef8c6ca38163ac7b46fb'
     configSHA256=[ordered]@{
         'config-rule.yaml'=(Hash (Join-Path $payload 'config-rule.yaml'))
         'config-global.yaml'=(Hash (Join-Path $payload 'config-global.yaml'))
     }
     ruleSHA256=$rules
     core=[ordered]@{bundled=$false;version='1.19.32';url='https://github.com/MetaCubeX/mihomo/releases/download/v1.19.32/mihomo-android-arm64-v8-v1.19.32.gz';gzipBytes=21866463;gzipSHA256='42b1f2be8702484d3ae6238daab392622f54bd0d264966700f1f28f52596e326';bytes=64045272;sha256=$coreSHA}
-    validation='Host tests/build/signatures/asset integrity; no clean-device end-to-end installation acceptance.'
+    validation='Host tests/build/signatures/asset integrity; fresh install and upgrade not verified on hardware.'
     go=$goVersion;assets=$assets
 }
 Put (Join-Path $out 'release-manifest.json') (($report | ConvertTo-Json -Depth 8) + "`n")

@@ -4,7 +4,7 @@
 
 ![U30 Pro 数据与管理路径示意](assets/architecture.svg)
 
-`v2.2.0-rc.1` 的网页面板与圆屏应用共用设备端 Go 管理器，Mihomo 作为独立进程负责代理转发。图示为早期架构，候选版的实机验收进度见[测试记录](testing.md)。
+`v2.2.0-rc.2` 的网页面板与圆屏应用共用设备端 Go 管理器，Mihomo 作为独立进程负责代理转发。图示为早期架构，候选版的实机验收进度见[测试记录](testing.md)。
 
 ```text
 UFI 网页面板 ── 既有 UFI 认证 root 接口 ──┐
@@ -20,9 +20,9 @@ UFI 网页面板 ── 既有 UFI 认证 root 接口 ──┐
 
 ## 安装路径
 
-Magisk ZIP 与独立 `com.codex.u30vpn.installer` APK 使用相同模块字节。安装器 APK 经用户 root 授权执行 `magisk --install-module`；它也无 Internet 权限。root 辅助程序优先核验[设备上的官方 GZIP 文件](install.md#mihomo-核心)，文件缺失或访问受限时尝试联网获取。`u30setup` 先验证固定设备/文件/网络对象基线，准备时仅暂存模块，重启后再协调 runtime、APK、trust 和提交。
+Magisk ZIP 与独立 `com.codex.u30vpn.installer` APK 使用相同模块字节。安装器 APK 经用户 root 授权执行 `magisk --install-module`；它也无 Internet 权限。全新安装时，root 辅助程序优先核验[设备上的官方 GZIP 文件](install.md#mihomo-核心)，文件缺失或访问受限时尝试联网获取。`u30setup` 先验证固定设备/文件/网络对象基线，准备时仅暂存模块，重启后再协调 runtime、APK、trust 和提交。
 
-首次状态没有订阅或节点、VPN 关闭，管理密钥在设备生成；信任记录仅接受实际 APK 与发行物固定摘要匹配的 UID/路径。未知已有运行目录或同包应用会被拒绝。完整流程、冷启动行为与卸载保留数据见[安装与恢复](install.md)，测试记录见[测试与设备验证](testing.md)。
+全新安装时没有订阅或节点，管理密钥在设备生成。[从官方 v1.3.0 升级](upgrade.md)会核验并复用原核心，保留订阅、缓存节点、选中项和设备密钥，选择全局代理。两种情况下 VPN 都处于关闭状态。信任记录仅接受实际 APK 与发行物固定摘要匹配的 UID/路径。未知已有运行目录或同包应用会被拒绝。完整流程、冷启动行为与卸载保留数据见[安装与恢复](install.md)，测试记录见[测试与设备验证](testing.md)。
 
 Mihomo controller 使用设备本地 Unix socket，不为本项目新增 LAN TCP 管理端口。网页依赖 UFI 的现有 root 管理权限；该环境本身的安全性不由请求加密替代。
 

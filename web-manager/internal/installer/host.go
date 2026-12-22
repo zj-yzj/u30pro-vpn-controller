@@ -11,7 +11,7 @@ import (
 
 type Host interface {
 	Run(context.Context, string, ...string) ([]byte, error)
-	InstallAPK(context.Context, string, int64) ([]byte, error)
+	InstallAPK(context.Context, string, int64, bool) ([]byte, error)
 	FreeBytes(string) (uint64, error)
 	Lock(string) (func(), error)
 	Sleep(context.Context, time.Duration) error
@@ -56,7 +56,7 @@ func (SystemHost) Run(ctx context.Context, name string, args ...string) ([]byte,
 
 // Stream from the already private, checked payload. Package Manager runs in a
 // different SELinux/UID context and cannot reliably open /data/adb paths itself.
-func (SystemHost) InstallAPK(ctx context.Context, p string, size int64) ([]byte, error) {
+func (SystemHost) InstallAPK(ctx context.Context, p string, size int64, replace bool) ([]byte, error) {
 	s, err := os.Lstat(p)
 	if err != nil || !s.Mode().IsRegular() || !rootOwned(s) || s.Size() != size {
 		return nil, problem("payload_mismatch")
@@ -66,7 +66,12 @@ func (SystemHost) InstallAPK(ctx context.Context, p string, size int64) ([]byte,
 		return nil, err
 	}
 	defer f.Close()
-	cmd := exec.CommandContext(ctx, "/system/bin/pm", "install", "-S", strconv.FormatInt(size, 10))
+	args := []string{"install"}
+	if replace {
+		args = append(args, "-r")
+	}
+	args = append(args, "-S", strconv.FormatInt(size, 10))
+	cmd := exec.CommandContext(ctx, "/system/bin/pm", args...)
 	cmd.Env = []string{"PATH=/system/bin:/system/xbin", "HOME=/", "LANG=C", "LC_ALL=C"}
 	cmd.Stdin = io.LimitReader(f, size)
 	cmd.Stderr = io.Discard

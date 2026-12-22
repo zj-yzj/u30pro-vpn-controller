@@ -15,8 +15,10 @@ function EntryBytes($Entry) {
 }
 $assetsRoot=(Resolve-Path -LiteralPath $Assets).Path
 $report=Get-Content -LiteralPath (Join-Path $assetsRoot 'release-manifest.json') -Raw | ConvertFrom-Json
-$version='2.2.0-rc.1'
+$version='2.2.0-rc.2'
 if ($report.sourceDirty -or $report.version -cne $version -or $report.core.bundled -or
+    $report.freshInstallOnly -ne $false -or $report.upgradeFrom.Count -ne 1 -or $report.upgradeFrom[0] -cne '1.3.0' -or
+    $report.upgradeRequiresStoppedVPN -ne $true -or $report.upgradeSourceManifestSHA256 -cne '0769e6e6f4a14814766523471db872a395502f0fdaa3ef8c6ca38163ac7b46fb' -or
     $report.core.sha256 -cne 'bb9afbd48717f92d59e07da35fb694b83d40d6edb63eb9033c2ee4174137d195') { throw 'Unexpected release provenance.' }
 [string[]]$payloadAssets=@("U30ProVPN-$version-Magisk.zip","U30ProVPN-$version-Installer.apk",'U30ProVPN.txt','APK-CERTIFICATE.txt')
 $checksums=Read-ChecksumInventory @(Get-Content -LiteralPath (Join-Path $assetsRoot 'SHA256SUMS')) @($payloadAssets + 'release-manifest.json')

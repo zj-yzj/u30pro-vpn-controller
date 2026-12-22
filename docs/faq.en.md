@@ -2,13 +2,21 @@
 
 [中文](faq.md) · [English](faq.en.md) · [Home](../README.en.md) · [Usage](usage.en.md)
 
-These answers cover the **v2.2.0-rc.1 prerelease**. Use it only for [fresh installations](install.en.md#before-installation). Keep existing installations in place. Hardware acceptance is pending. See [Testing](testing.en.md).
+These answers cover the **v2.2.0-rc.2 prerelease**. Review the [installation requirements](install.en.md#before-installation). Hardware acceptance is pending. See [Testing](testing.en.md).
+
+## Why does Latest still show v1.3.0?
+
+v1.3.0 is still the stable release. Go to the [v2.2.0-rc.2 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) and expand **Assets**. Download the matching installer and `U30ProVPN.txt` there. The plugin under Latest is for v1.3.0.
+
+## Do I need to uninstall v1.3.0 or enter my subscription again?
+
+No. On unmodified official v1.3.0, turn VPN off and wait for operations to finish. Install the update, reboot and replace the UFI plugin. Check your saved subscription, nodes and Global mode before enabling VPN. See the [upgrade guide](upgrade.en.md). Upgrades from rc.1 or private builds are unsupported.
 
 ## 1. Can I use it immediately after downloading source, building an APK or importing the plugin?
 
-Choose the Magisk ZIP or installer APK from the [v2.2.0-rc.1 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1) and follow [Installation and recovery](install.en.md). Both install the same module on the U30 Pro. Import `U30ProVPN.txt` to add the interface to UFI.
+Choose the Magisk ZIP or installer APK from the [v2.2.0-rc.2 prerelease](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) and follow [Installation and recovery](install.en.md). Both install the same module on the U30 Pro. Import `U30ProVPN.txt` to add the interface to UFI.
 
-The installer checks the [preloaded official core](install.en.md#mihomo-core) first and downloads online if the file is missing or read access is restricted. An invalid local checksum stops installation. After reboot, enter your own subscription through UFI and enable VPN. To explore the interface without a device, use the [offline preview](usage.en.md#preview-on-a-computer).
+For a fresh installation, the installer checks the [preloaded official core](install.en.md#mihomo-core) first and downloads online if the file is missing or read access is restricted. An invalid local checksum stops installation. After reboot, enter your own subscription through UFI and enable VPN. To explore the interface without a device, use the [offline preview](usage.en.md#preview-on-a-computer).
 
 If UFI is missing, download the [complete installation materials](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/U30Pro-UFI-Tools-Archive-20261019.zip) or [standalone 4.1.2 APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/UFI-TOOLS_WEB_V4.1.2_20260819_1854.apk), then choose the Windows installer or manual ADB in the [preparation guide](setup.en.md#3-install-ufi-and-check-its-advanced-features). Skip installation if UFI already works.
 

@@ -4,7 +4,7 @@
 
 ![U30 Pro data and management paths](assets/architecture.svg)
 
-In `v2.2.0-rc.1` the web panel and round screen share the on-device Go manager. Mihomo handles proxy forwarding in a separate process. The drawing illustrates the earlier architecture. For candidate validation, see [Testing](testing.en.md).
+In `v2.2.0-rc.2` the web panel and round screen share the on-device Go manager. Mihomo handles proxy forwarding in a separate process. The drawing illustrates the earlier architecture. For candidate validation, see [Testing](testing.en.md).
 
 ```text
 UFI web panel -> existing UFI authenticated root API --+
@@ -30,11 +30,11 @@ updating both ends and the installation trust record.
 
 The Magisk ZIP and separate `com.codex.u30vpn.installer` APK use identical module
 bytes. The installer APK requests user root consent and invokes
-`magisk --install-module`. The APK has no Internet permission. The root helper first checks the [official gzip on the device](install.en.md#mihomo-core). If missing or inaccessible, it attempts an online download. `u30setup` checks the fixed device,
+`magisk --install-module`. The APK has no Internet permission. On a fresh installation the root helper first checks the [official gzip on the device](install.en.md#mihomo-core). If missing or inaccessible, it attempts an online download. `u30setup` checks the fixed device,
 file manifest and network baseline, stages module files during preparation, then
 reconciles runtime, APK, trust and commit after reboot.
 
-First state has no subscription/nodes and VPN off, with a device-generated key.
+Fresh installations create an empty subscription and a device-specific key. [Upgrades from official v1.3.0](upgrade.en.md) verify and reuse the existing core, preserve the subscription, cached nodes, selection and management key, and select Global mode. Both paths leave VPN off.
 Trust accepts actual UID/path only when the installed APK matches the fixed
 release digest. Unknown runtimes or same-package applications are refused.
 See [Installation and recovery](install.en.md) for the full flow, cold-boot behavior,

@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Project home](../../README.en.md)
 
-This directory is for development. The `v2.2.0-rc.1` prerelease targets fresh installations on matching U30 Pro B23 devices. Follow [Installation and recovery](../../docs/install.en.md) to choose an installer. Do not run copied templates directly on a device.
+This directory is for development. The `v2.2.0-rc.2` prerelease supports fresh installs and [upgrades from official v1.3.0](../../docs/upgrade.en.md) on matching U30 Pro B23 devices. Follow [Installation and recovery](../../docs/install.en.md) to choose an installer. Do not run copied templates directly on a device.
 
 ## Files
 

@@ -18,6 +18,7 @@ public final class InstallerCoreTest {
         catch (ClassNotFoundException missing) { throw new AssertionError("InstallerCore package-integrity implementation is missing"); }
         integrity();
         commands();
+        upgrade();
         rootAuthorization();
         results();
         transitions();
@@ -95,6 +96,57 @@ public final class InstallerCoreTest {
         check(!(Boolean) call("rootGranted", types, 0, "2000\n", false, false), "Non-root shell accepted");
         check(!(Boolean) call("rootGranted", types, 0, "0\n", true, false), "Uncertain authorization accepted");
         check(!(Boolean) call("rootGranted", types, 0, "0\n", false, true), "Truncated authorization accepted");
+    }
+    private static void upgrade() {
+        String hash = "current-module";
+        check(InstallerCore.restoredPhase(false, true, 4, 5, null, hash) == InstallerCore.Phase.READY,
+                "A rebooted 1.3.0 installer blocked the new APK");
+        check(InstallerCore.restoredPhase(false, true, 4, 4, null, hash) == InstallerCore.Phase.STAGED,
+                "An unbooted legacy stage allowed replacement");
+        check(InstallerCore.restoredPhase(false, true, 4, -1, null, hash) == InstallerCore.Phase.STAGED,
+                "Unknown boot count admitted an upgrade");
+        check(InstallerCore.restoredPhase(false, true, 4, 5, hash, hash) == InstallerCore.Phase.REVIEW,
+                "The installed release did not keep its review state");
+        check(InstallerCore.restoredPhase(true, true, 4, 5, null, hash) == InstallerCore.Phase.UNKNOWN,
+                "A pending transaction must survive an APK update");
+        check(InstallerCore.restoredPhase(false, false, -1, -1, null, hash) == InstallerCore.Phase.READY,
+                "No history should allow preflight");
+
+        String cmd = InstallerCore.preflightCommand();
+        check(cmd.contains("$live/update") && cmd.contains("$live/remove") && cmd.contains("$live/disable")
+                && cmd.contains("! -L") && cmd.contains("sha256sum manifest.json module.prop"),
+                "Missing upgrade guards before Magisk clears the staging directory");
+        String published = "0769e6e6f4a14814766523471db872a395502f0fdaa3ef8c6ca38163ac7b46fb  manifest.json\n"
+                + "5440c6c67ebd3d847bee128195ee92d232212b4eae444bdd4920abc06bd6c9b0  module.prop\n";
+        check(InstallerCore.classifySource(0, published, false, false) == InstallerCore.Source.V130,
+                "Official 1.3.0 metadata not accepted");
+        check(InstallerCore.classifySource(0, published.replace("  ", " *"), false, false) == InstallerCore.Source.V130,
+                "Binary-mode sha256sum output not accepted");
+        check(InstallerCore.classifySource(0, "U30PRO_PREFLIGHT_FRESH\n", false, false) == InstallerCore.Source.FRESH,
+                "Fresh source not accepted");
+        check(InstallerCore.classifySource(0, published.replace("5440", "0000"), false, false)
+                == InstallerCore.Source.UNSUPPORTED, "Altered properties accepted");
+        check(InstallerCore.classifySource(0, published.replace("0769", "0000"), false, false)
+                == InstallerCore.Source.UNSUPPORTED, "Altered manifest accepted");
+        check(InstallerCore.classifySource(0, published + "unexpected\n", false, false)
+                == InstallerCore.Source.UNKNOWN, "Ambiguous result accepted");
+        check(InstallerCore.classifySource(42, published, false, false) == InstallerCore.Source.CONFLICT,
+                "Pending action ignored");
+        check(InstallerCore.classifySource(43, published, false, false) == InstallerCore.Source.UNSUPPORTED,
+                "Unsafe source ignored");
+        check(InstallerCore.classifySource(0, published, false, true) == InstallerCore.Source.UNKNOWN,
+                "Partial metadata accepted");
+        check(InstallerCore.classifySource(0, published, true, false) == InstallerCore.Source.UNKNOWN,
+                "Preflight timeout ignored");
+
+        for (String code : new String[]{"upgrade_vpn_active", "upgrade_data_invalid", "upgrade_source_invalid",
+                "upgrade_backup_exists", "busy", "existing_installation", "offline_core_invalid", "insufficient_space"}) {
+            String message = InstallerCore.failureSummary("private-data\n{\"error\":{\"code\":\"" + code + "\"}}");
+            check(!message.equals(InstallerCore.failureSummary("")) && !message.contains("private-data"),
+                    "Missing or unsafe fixed message for " + code);
+        }
+        check(InstallerCore.failureSummary("private-data").equals(InstallerCore.failureSummary("")),
+                "Unrecognized output leaked into user message");
     }
     private static String result(int exit, String output, boolean timeout, boolean overflow) throws Exception {
         return call("classifyInstall", new Class<?>[] {int.class, String.class, boolean.class, boolean.class}, exit, output, timeout, overflow).toString();

@@ -62,14 +62,16 @@ public final class MainActivity extends Activity implements InstallController.Ob
         content.addView(text("v" + BuildConfig.MODULE_VERSION, 8));
         content.addView(text(controller.summary(), 10), new LinearLayout.LayoutParams(-1, -2));
         InstallerCore.Phase phase = controller.phase();
-        Button install = button("安装模块", view -> controller.install());
+        Button install = button("安装 / 升级", view -> controller.install());
         install.setEnabled(phase == InstallerCore.Phase.READY || phase == InstallerCore.Phase.ERROR);
         content.addView(install, new LinearLayout.LayoutParams(-1, px(27)));
         Button reboot = button("现在重启", view -> controller.reboot());
         reboot.setEnabled(phase == InstallerCore.Phase.STAGED);
         content.addView(reboot, new LinearLayout.LayoutParams(-1, px(27)));
         open = button("打开控制", view -> openControl());
-        open.setEnabled(getPackageManager().getLaunchIntentForPackage("com.codex.u30vpn") != null);
+        open.setEnabled((phase == InstallerCore.Phase.READY || phase == InstallerCore.Phase.ERROR ||
+                phase == InstallerCore.Phase.REVIEW) &&
+                getPackageManager().getLaunchIntentForPackage("com.codex.u30vpn") != null);
         content.addView(open, new LinearLayout.LayoutParams(-1, px(27)));
         setContentView(frame);
     }

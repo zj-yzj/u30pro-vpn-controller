@@ -10,7 +10,7 @@ function attribute(xml,key){
   assert.ok(value,'Missing Android '+key);return value[1];
 }
 test('Release versions agree across package, backend and Android entry points',async()=>{
-  assert.equal(version,'2.2.0-rc.1');
+  assert.equal(version,'2.2.0-rc.2');
   for(const file of ['package.json','package-lock.json']){
     const data=JSON.parse(await source(file));assert.equal(data.version,version,file);
     if(data.packages)assert.equal(data.packages[''].version,version,file+' root package');
@@ -26,8 +26,8 @@ test('Release candidate advances Android and module versions together',async()=>
   const native=Number(attribute(await source('native-manager/android/AndroidManifest.xml'),'versionCode'));
   const installer=Number(attribute(await source('installer-app/android/AndroidManifest.xml'),'versionCode'));
   const props=await source('release/module/module.prop.in');
-  assert.ok(native>12,'Native APK must advance beyond version code 12');
-  assert.equal(installer,220001);
+  assert.ok(native>13,'Native APK must advance beyond version code 13');
+  assert.equal(installer,220002);
   assert.equal(Number(/^versionCode=(\d+)$/m.exec(props)?.[1]),installer,'Magisk and installer release codes');
   assert.match(props,/^version=@@VERSION@@$/m);
 });

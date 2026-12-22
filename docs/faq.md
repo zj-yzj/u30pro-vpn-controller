@@ -2,13 +2,21 @@
 
 [中文](faq.md) · [English](faq.en.md) · [主页](../README.md) · [使用说明](usage.md)
 
-以下回答针对 `v2.2.0-rc.1` 预发布版。仅供符合[安装条件](install.md#安装前确认)的设备全新安装。旧版与自用部署请保留原状。本候选版实机验收尚未完成，详见[测试记录](testing.md)。
+以下回答针对 `v2.2.0-rc.2` 预发布版。请先核对[安装条件](install.md#安装前确认)。实机验收尚未完成，详见[测试记录](testing.md)。
+
+## 为什么 Latest 还是 v1.3.0？
+
+v1.3.0 仍是正式版。打开 [v2.2.0-rc.2 预发布页](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2)，展开 **Assets** 下载同一版本的安装包和 `U30ProVPN.txt`。不要从 Latest 下载旧插件。
+
+## 已装 v1.3.0，升级需要卸载或重填订阅吗？
+
+不用。只支持未改动的官方 v1.3.0。关闭 VPN，等操作结束，安装新版后重启并替换 UFI 插件。核对原订阅、节点和全局代理后再手动开启 VPN。详见[升级指南](upgrade.md)。rc.1、修改版和自用部署暂不支持。
 
 ## 1. 下载源码、构建 APK 或导入插件后就能使用吗？
 
-从 [v2.2.0-rc.1 预发布页](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1)选择 Magisk ZIP 或 Android 安装器 APK，在 U30 Pro 上完成[模块安装](install.md)。设备优先使用[预先下载的官方核心](install.md#mihomo-核心)，文件缺失或系统限制访问时尝试联网。若已有文件校验失败，先核对版本、文件名和摘要。
+从 [v2.2.0-rc.2 预发布页](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2)选择 Magisk ZIP 或 Android 安装器 APK，在 U30 Pro 上完成[模块安装](install.md)。全新安装时设备优先使用[预先下载的官方核心](install.md#mihomo-核心)，文件缺失或系统限制访问时尝试联网。若已有文件校验失败，先核对版本、文件名和摘要。
 
-重启后首次 VPN 关闭、订阅为空。在已有 UFI-TOOLS 中导入 `U30ProVPN.txt`，录入自己的订阅后再开启。只构建 APK 或导入网页插件不会安装网关。只想看界面，可以使用[电脑预览](usage.md#在电脑上预览)。
+全新安装重启后 VPN 关闭、订阅为空。在已有 UFI-TOOLS 中导入 `U30ProVPN.txt`，录入自己的订阅后再开启。只构建 APK 或导入网页插件不会安装网关。只想看界面，可以使用[电脑预览](usage.md#在电脑上预览)。
 
 还没有 UFI 时，可下载[完整安装材料](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/U30Pro-UFI-Tools-Archive-20261019.zip)或[单独的 4.1.2 APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/ufi-tools-archive-20261019/UFI-TOOLS_WEB_V4.1.2_20260819_1854.apk)，按[准备流程](setup.md#3-安装-ufi-并确认高级功能)选择 Windows 安装器或手动 ADB。已有可用 UFI 时跳过。
 

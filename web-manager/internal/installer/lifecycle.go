@@ -131,7 +131,7 @@ var runtimePayload = map[string]string{
 // Parents must precede their children during installation and ownership checks.
 var runtimeDirs = []string{"web", "cache", "cache/rules", "log", "runtime", "native-ui"}
 
-func bootstrapManager(base string) error { m := manager.New(); m.Base = base; return m.Bootstrap() }
+func runtimeManager(base string) *manager.Manager { m := manager.New(); m.Base = base; return m }
 func (e *Engine) verifyRuntime(root string, m Manifest, j journal) error {
 	if err := e.ownerAt(root, j); err != nil {
 		return err
@@ -170,7 +170,7 @@ func (e *Engine) waitReady(ctx context.Context) error {
 	}
 	return problem("pm_unavailable")
 }
-func (e *Engine) stageRuntime(module string, m Manifest, j journal) error {
+func (e *Engine) stageRuntime(module string, m Manifest, j journal, source string) error {
 	if err := e.mkdir(stageRoot); err != nil {
 		return err
 	}
@@ -218,7 +218,13 @@ func (e *Engine) stageRuntime(module string, m Manifest, j journal) error {
 			return problem("storage_failed")
 		}
 	}
-	if err := e.bootstrap(e.fs.Local(stageRoot)); err != nil {
+	mgr := e.manager(e.fs.Local(stageRoot))
+	if source != "" {
+		if err := mgr.MigrateV130(e.fs.Local(source)); err != nil {
+			return problem("upgrade_data_invalid")
+		}
+	}
+	if err := mgr.Bootstrap(); err != nil {
 		return problem("bootstrap_failed")
 	}
 	if !e.exists(stageRoot + "/state") {
@@ -303,9 +309,9 @@ func (e *Engine) ensurePackage(ctx context.Context, module string, j *journal, a
 		if j.Phase != "APK_REQUESTED" {
 			return problem("package_mismatch")
 		}
-		// No -r: replacement of an existing same-name package is never authorized.
+		// Fresh installations do not request package replacement.
 		installCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
-		_, installErr := e.host.InstallAPK(installCtx, e.fs.Local(module+"/payload/U30ProVPN.apk"), apk.Bytes)
+		_, installErr := e.host.InstallAPK(installCtx, e.fs.Local(module+"/payload/U30ProVPN.apk"), apk.Bytes, false)
 		cancel()
 		t, present, err = e.packageIdentity(ctx, j.APKSHA256)
 		if err != nil {
@@ -358,7 +364,8 @@ func (e *Engine) Boot(ctx context.Context, module string) (Result, error) {
 	if err = e.waitReady(ctx); err != nil {
 		return Result{}, err
 	}
-	if err = e.validatePrepared(module, mh); err != nil {
+	p, err := e.preparedInfo(module, mh)
+	if err != nil {
 		return Result{}, err
 	}
 	if e.exists(lockPath) && !e.fs.Safe(lockPath, 0600, false) {
@@ -379,6 +386,12 @@ func (e *Engine) Boot(ctx context.Context, module string) (Result, error) {
 		if j.APKSHA256 != apk.SHA256 {
 			return Result{}, problem("package_mismatch")
 		}
+	} else if p.UpgradeInstance != "" {
+		if e.exists(stageRoot) || module != liveModule {
+			return Result{}, problem("existing_installation")
+		}
+		apk, _ := m.file("payload/U30ProVPN.apk")
+		j = journal{Schema: 1, Version: Version, ModuleID: ModuleID, ManifestSHA256: mh, APKSHA256: apk.SHA256, Instance: p.UpgradeInstance, Phase: "PREPARED"}
 	} else {
 		if e.exists(Base) || e.exists(stageRoot) {
 			return Result{}, problem("existing_installation")
@@ -406,7 +419,16 @@ func (e *Engine) Boot(ctx context.Context, module string) (Result, error) {
 	if j.Phase == "UNINSTALLED" || j.Phase == "UNINSTALL_PENDING" {
 		return Result{}, problem("cleanup_pending")
 	}
-	if !e.exists(Base) {
+	if p.UpgradeInstance != "" {
+		if j.Instance != p.UpgradeInstance || module != liveModule {
+			return Result{}, problem("unknown_ownership")
+		}
+		if j.Phase != "COMMITTED" && j.Phase != "TRUST_READY" {
+			if err = e.resumeV130(ctx, module, m, &j); err != nil {
+				return Result{}, err
+			}
+		}
+	} else if !e.exists(Base) {
 		if j.Phase != "PREPARED" && j.Phase != "RUNTIME_READY" {
 			return Result{}, problem("unknown_ownership")
 		}
@@ -416,7 +438,7 @@ func (e *Engine) Boot(ctx context.Context, module string) (Result, error) {
 		if err = e.packageAbsent(ctx); err != nil {
 			return Result{}, err
 		}
-		if err = e.stageRuntime(module, m, j); err != nil {
+		if err = e.stageRuntime(module, m, j, ""); err != nil {
 			return Result{}, err
 		}
 		if err = e.phase(&j, "RUNTIME_READY"); err != nil {
@@ -464,11 +486,12 @@ func (e *Engine) Status(ctx context.Context, module string) (Result, error) {
 		return Result{}, err
 	}
 	if !e.exists(journalPath) {
-		if e.exists(Base) {
-			return Result{}, problem("existing_installation")
-		}
-		if err = e.validatePrepared(module, mh); err != nil {
+		p, err := e.preparedInfo(module, mh)
+		if err != nil {
 			return Result{}, err
+		}
+		if e.exists(Base) && p.UpgradeInstance == "" {
+			return Result{}, problem("existing_installation")
 		}
 		r := result("prepared")
 		r.RebootRequired = true

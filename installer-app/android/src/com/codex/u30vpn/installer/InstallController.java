@@ -22,7 +22,7 @@ final class InstallController {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final InstallerCore.Session session = new InstallerCore.Session();
     private WeakReference<Observer> observer = new WeakReference<>(null);
-    private volatile String summary = "仅 B23 全新安装。需要 Magisk 和 UFI。";
+    private volatile String summary = "B23 首装或从 1.3.0 保留配置升级。升级前请先关闭 VPN。";
 
     static synchronized InstallController get(Context context) {
         if (instance == null) instance = new InstallController(context.getApplicationContext());
@@ -31,14 +31,17 @@ final class InstallController {
     private InstallController(Context context) {
         this.context = context;
         prefs = context.getSharedPreferences("install-outcome", Context.MODE_PRIVATE);
-        if (prefs.getBoolean("pending", false)) {
-            session.finish(InstallerCore.Phase.UNKNOWN);
+        InstallerCore.Phase phase = InstallerCore.restoredPhase(
+                prefs.getBoolean("pending", false), prefs.getBoolean("staged", false),
+                prefs.getInt("boot", -1), bootCount(), prefs.getString("stagedHash", null),
+                BuildConfig.MODULE_ZIP_SHA256);
+        session.finish(phase);
+        if (phase == InstallerCore.Phase.UNKNOWN) {
             summary = "上次安装结果未知。请在 Magisk 核实模块，勿重复安装。";
-        } else if (prefs.getBoolean("staged", false)) {
-            int before = prefs.getInt("boot", -1), now = bootCount();
-            boolean rebooted = before >= 0 && now >= 0 && before != now;
-            session.finish(rebooted ? InstallerCore.Phase.REVIEW : InstallerCore.Phase.STAGED);
-            summary = rebooted ? "设备已重启。请核实 Magisk 模块并打开控制。" : "已暂存，请重启。此时不代表控制服务已就绪。";
+        } else if (phase == InstallerCore.Phase.REVIEW) {
+            summary = "请核实控制应用版本和订阅，并在 UFI 导入新版插件。";
+        } else if (phase == InstallerCore.Phase.STAGED) {
+            summary = "模块已暂存。请勿更改配置或开启 VPN，请重启。";
         }
     }
     private int bootCount() {
@@ -87,26 +90,35 @@ final class InstallController {
                 update(InstallerCore.Phase.ERROR, "此 Magisk 不支持模块安装命令。"); return;
             }
             // Magisk replaces its staging directory before sourcing customize.sh.
-            // Refuse an existing module before handing the ZIP to that framework.
+            // Allow a verified v1.3.0 candidate only when no action is pending.
             ProcessRunner.Result preflight = root(InstallerCore.preflightCommand(), 30000);
-            if (preflight.uncertain || preflight.overflow || preflight.exit != 0) {
-                update(InstallerCore.Phase.ERROR, "发现已有或待安装的同名模块，或无法核实。本版仅支持全新安装。"); return;
+            InstallerCore.Source source = InstallerCore.classifySource(preflight.exit, preflight.stdout, preflight.uncertain, preflight.overflow);
+            if (source == InstallerCore.Source.CONFLICT) {
+                update(InstallerCore.Phase.ERROR, "发现待处理或已禁用的模块，请先在 Magisk 核实。"); return;
+            }
+            if (source == InstallerCore.Source.UNSUPPORTED) {
+                update(InstallerCore.Phase.ERROR, "仅支持原版 1.3.0 升级。请保留现有安装。"); return;
+            }
+            if (source != InstallerCore.Source.FRESH && source != InstallerCore.Source.V130) {
+                update(InstallerCore.Phase.ERROR, "无法核实模块状态，已停止。请检查 Magisk。"); return;
             }
             // Persist before root mutation. Process death after this point is an unknown result.
             if (!prefs.edit().putBoolean("pending", true).putBoolean("staged", false).commit()) {
                 update(InstallerCore.Phase.ERROR, "无法保存安装状态，已停止。"); return;
             }
             invokedInstall = true;
-            update(InstallerCore.Phase.INSTALLING, "校验本地或在线核心，最多等待 10 分钟。");
+            update(InstallerCore.Phase.INSTALLING, source == InstallerCore.Source.V130 ?
+                    "正在检查 1.3.0 配置并准备升级，请勿操作 VPN。" : "校验本地或在线核心，最多等待 10 分钟。");
             ProcessRunner.Result result = root(InstallerCore.installCommand(zip.getAbsolutePath()), 600000);
             InstallerCore.Phase outcome = InstallerCore.classifyInstall(result.exit, result.stdout, result.uncertain, result.overflow);
             if (outcome == InstallerCore.Phase.STAGED) {
-                boolean saved = prefs.edit().putBoolean("pending", false).putBoolean("staged", true).putInt("boot", bootCount()).commit();
-                update(saved ? outcome : InstallerCore.Phase.UNKNOWN, saved ? "已暂存，请重启。此时不代表控制服务已就绪。" : "模块已返回暂存标记，但状态保存失败。请在 Magisk 核实。");
+                boolean saved = prefs.edit().putBoolean("pending", false).putBoolean("staged", true)
+                        .putString("stagedHash", BuildConfig.MODULE_ZIP_SHA256).putInt("boot", bootCount()).commit();
+                update(saved ? outcome : InstallerCore.Phase.UNKNOWN, saved ? "模块已暂存。请勿更改配置或开启 VPN，请重启。" : "暂存标记已返回，状态保存失败。请在 Magisk 核实。");
             } else if (outcome == InstallerCore.Phase.UNKNOWN) {
                 update(outcome, "安装结果未知，可能仍在执行。请在 Magisk 核实；不能确认已回退。");
             } else {
-                if (prefs.edit().putBoolean("pending", false).commit()) update(outcome, result.stdout.contains("offline_core_invalid") ? "本地核心校验失败，请核对下载文件。" : "安装未完成，请检查固件、网络和 Magisk 日志。");
+                if (prefs.edit().putBoolean("pending", false).commit()) update(outcome, InstallerCore.failureSummary(result.stdout));
                 else update(InstallerCore.Phase.UNKNOWN, "安装状态保存失败。请在 Magisk 核实模块。");
             }
         } catch (IOException error) {

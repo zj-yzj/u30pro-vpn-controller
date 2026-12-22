@@ -1,10 +1,12 @@
 # U30 Pro VPN Controller
 
-[English](README.en.md) · [下载候选版](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.1) · [稳定版 v1.3.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) · [安装与恢复](docs/install.md)
+[English](README.en.md) · [从 v1.3.0 升级](docs/upgrade.md) · [下载候选版](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) · [稳定版 v1.3.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) · [安装与恢复](docs/install.md)
 
 在中兴 U30 Pro 的圆屏上开关 VPN、切换节点，手机或电脑通过 UFI 网页导入订阅。连接热点或 USB 的设备可以共用网关。规则分流和全局代理分别记住上次手选的节点。
 
-> **v2.2.0-rc.1 仅供已 root 的 MU5358 / B23 全新安装。** 已有旧版、测试版或自行部署的用户请保留现状，不要覆盖安装。候选版已做主机模拟和包体校验，仍待真机验收。[查看测试范围](docs/testing.md)
+> **已安装官方 v1.3.0？[直接升级到 v2.2.0-rc.2](docs/upgrade.md)，不用先卸载。** 关闭 VPN 后安装，重启并换用新版 UFI 插件。订阅和已选节点会保留，模式沿用全局代理，VPN 保持关闭。
+>
+> 预发布版仅支持已 root 的 MU5358 / B23 全新安装，或从未改动的官方 v1.3.0 升级。rc.1 和自行部署的版本暂不支持。已做主机模拟，仍待真机验收。[查看测试范围](docs/testing.md)
 
 ![U30 Pro 圆屏与网页管理示意](docs/assets/overview.svg)
 
@@ -16,10 +18,10 @@
 
 | 下载 | 用法 |
 | --- | --- |
-| [本机安装器 APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN-2.2.0-rc.1-Installer.apk) | 在 U30 Pro 上安装并打开，按提示授权 Magisk。适合首次使用 |
-| [Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN-2.2.0-rc.1-Magisk.zip) | 已熟悉 Magisk 可选这一项，在模块页从本地安装，保持 ZIP 原样 |
-| [UFI 网页插件](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/U30ProVPN.txt) | 两种入口都需要。保留文件名 `U30ProVPN.txt`，重启后导入 |
-| [SHA256SUMS](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.1/SHA256SUMS) | 对照下载文件的 SHA-256，校验方法见[安装说明](docs/install.md) |
+| [本机安装器 APK](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Installer.apk) | 在 U30 Pro 上安装并打开，按提示授权 Magisk。适合首次使用 |
+| [Magisk ZIP](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN-2.2.0-rc.2-Magisk.zip) | 已熟悉 Magisk 可选这一项，在模块页从本地安装，保持 ZIP 原样 |
+| [UFI 网页插件](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/U30ProVPN.txt) | 两种入口都需要。保留文件名 `U30ProVPN.txt`，重启后导入 |
+| [SHA256SUMS](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS) | 对照下载文件的 SHA-256，校验方法见[安装说明](docs/install.md) |
 
 设备不能直接访问 GitHub 时，先将[官方 Mihomo 核心压缩包](https://github.com/MetaCubeX/mihomo/releases/download/v1.19.32/mihomo-android-arm64-v8-v1.19.32.gz)原样放进 **U30 Pro 自己的** `/sdcard/Download/`。安装器优先校验该文件。没有文件或系统拒绝读取时才尝试联网下载。安装器不会采用校验失败的文件。[离线准备说明](docs/install.md#mihomo-核心)
 
@@ -30,7 +32,7 @@
 
 ## 日常使用
 
-- **规则分流**默认启用。局域网和匹配国内规则的流量会直连。选择**全局代理**后，客户端流量默认经 VPN 组转发。
+- 全新安装默认使用**规则分流**。局域网和匹配国内规则的流量会直连。选择**全局代理**后，客户端流量默认经 VPN 组转发。
 - 在圆屏「节点」页按住一行左滑，点「测速」只测这一项。底部「测速」测整份列表。数字是延迟，单位为毫秒。没有定时全节点测速。
 - 「设备」页可以按需检查出口。重启后要等网关就绪，冷启动阶段无法保证流量已受保护。
 - VPN 运行时，原厂 WebUI 部分端口会被阻断。UFI 的 2333 管理入口保留。需要原厂网页时请先确认可以安全关闭 VPN。
