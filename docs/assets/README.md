@@ -1,25 +1,32 @@
 # Documentation illustrations
 
-Original, self-contained SVG illustrations for the U30 Pro VPN Controller documentation. They use only SVG geometry and text, without scripts, external images, external fonts, or `foreignObject` elements. Original illustration content is covered by the repository's MIT license.
+The two U30 Pro drawings illustrate the 2.2 controls. The PNGs show the actual web panel running with offline, synthetic data. None of these images are evidence of a hardware test.
 
 | Asset | Size | Purpose |
 | --- | --- | --- |
-| `overview.svg` | 1200 × 720 | U30 Pro dedicated project overview and schematic round-screen device |
-| `native-ui.svg` | 1200 × 780 | Home, left-swiped node, and manual single-node test illustrations |
+| `overview.svg` | 1200 × 516 | Personal Wi-Fi to U30 Pro to a USB client, with the hotspot off |
+| `native-ui.svg` | 1200 × 476 | Home, Device and the single-node test button revealed by a swipe |
 | `architecture.svg` | 1200 × 790 | Client traffic and local management paths |
-| `web-preview.png` | 1000 × 1168 | Browser capture of the project's offline mock web panel |
+| `vpn-global.png` | 1074 × 714 | Global mode on external Wi-Fi, USB, temperatures and exit check |
+| `vpn-nodes.png` | 1074 × 789 | Node search, selection and manual latency measurements |
+| `vpn-rule.png` | 1074 × 605 | Rule mode with a different node and cellular uplink |
+| `vpn-subscription.png` | 1074 × 594 | Subscription settings with an example host and empty input |
+| `web-preview.png` | 1000 × 1168 | Full offline preview of the UFI plugin |
+| `wifi-choices.png` | 1074 × 398 | Scan results and controls for returning to cellular |
+| `wifi-connected.png` | 1074 × 266 | Active external uplink, signal and inbound filtering status |
+| `wifi-hotspot.png` | 1074 × 266 | Cellular uplink with the hotspot restored |
+| `wifi-scan.png` | 1074 × 888 | Network list, connection form and saved networks |
+| `wifi-start.png` | 1074 × 683 | Cellular hotspot before switching uplinks |
+| `wifi-usb.png` | 1074 × 266 | Cellular uplink with the hotspot off |
 
-The SVGs are **technical illustrations**. Their sample node, **示例节点 A / Sample A**, is fictional. `web-preview.png` is a browser screenshot of the project's offline mock panel. All node names, locations, delay values and subscription hosts shown in these assets are synthetic.
+## Source and review
 
-The UI illustration follows the native application's 240 × 240 panel geometry. Each 324 px circle is a uniform 1.35× enlargement, and each centered 221.4 × 221.4 px dashed guide corresponds to its 164 × 164 px interactive safe area. The title sits above that area, with simplified labels for documentation legibility. Text is at least 16 px at the SVG's native dimensions, with local system-font fallbacks for Chinese and English.
+The screen diagrams follow [MainActivity.java](../../native-manager/android/src/com/codex/u30vpn/MainActivity.java) and [Model.java](../../native-manager/android/src/com/codex/u30vpn/Model.java). They use a 240 × 240 coordinate system with a centered 164 × 164 control area. Some text and spacing are simplified for readability. The SVGs contain only local shapes, text and paint definitions.
 
-The architecture shows the U30 Pro's rooted stock-Android integration: the Android app uses `webbridge`, the web plugin uses the existing UFI authenticated root interface, and both reach `webctl`. The Mihomo controller uses a local Unix socket.
+The feature screenshots come from the [offline preview](../../web-manager/ui/README.md) built from v2.2.0-rc.2. The mock network Studio-5G replaces the first simulated SSID to illustrate a personal network. Network names, addresses, nodes, readings and subscription details are examples. The selected nodes in the two mode previews were chosen manually. Capture only the relevant panel sections after the mock action finishes, with password and subscription inputs empty. Do not use live UFI data or real credentials.
 
-Source references: the repository root `README.md`, `native-manager/README.md`, `native-manager/android/src/com/codex/u30vpn/MainActivity.java`, and `docs/architecture.md`.
+The RC2 plugin still shows an RC1 header in the full preview. Identify the distributed plugin by its release checksum.
 
-`web-preview.png` comes from the project web panel running locally with
-`web-manager/ui/preview-mock.js`. Its banner identifies the simulated data,
-including six mock nodes and the `subscription.example` host. The preview
-uses in-memory state and does not connect to a device. The screenshot is
-covered by the repository's MIT license, with third-party components governed
-by their notices in `THIRD_PARTY_NOTICES.md`.
+Before committing new screenshots, inspect the rendered images and run `node scripts/check-publication.mjs` and `node scripts/check-doc-links.mjs` from the repository root.
+
+Original artwork and documentation use the [MIT license](../../LICENSE). See the [third-party notices](../../THIRD_PARTY_NOTICES.md) for included components.

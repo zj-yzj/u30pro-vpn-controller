@@ -2,13 +2,48 @@
 
 [中文](README.md) · [Upgrade from v1.3.0](docs/upgrade.en.md) · [Release candidate](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v2.2.0-rc.2) · [Stable v1.3.0](https://github.com/zj-yzj/u30pro-vpn-controller/releases/tag/v1.3.0) · [Installation and recovery](docs/install.en.md)
 
-Switch VPN on the ZTE U30 Pro’s round screen, select a node, or import your subscription through UFI on a phone or computer. Hotspot and USB clients share the gateway. Rule and Global modes remember your choices separately. The controls are in Chinese.
+Run VPN on a rooted ZTE U30 Pro. Choose a node on the round screen and share the connection with hotspot or USB clients. **In 2.2, the U30 Pro can also join an existing Wi-Fi network and feed a computer over USB-C.**
 
-> **Already on the official v1.3.0? [Upgrade to v2.2.0-rc.2](docs/upgrade.en.md) without uninstalling.** Turn VPN off, install the update, reboot and replace the UFI plugin. The upgrade keeps your subscription and node choice, selects Global mode and leaves VPN off.
->
-> This prerelease supports fresh installs and upgrades from unmodified v1.3.0 on rooted MU5358 / B23 devices. It cannot upgrade rc.1 or private builds. Host simulations do not cover real hardware. [Test coverage](docs/testing.en.md)
+> **v2.2.0-rc.2** · MU5358 / B23 only. Fresh installs and [in-place upgrades from stock v1.3.0](docs/upgrade.en.md) are supported. Turn VPN off before upgrading and keep the old installation. RC1 and custom builds are excluded. [Host tests passed, hardware testing is pending.](docs/testing.en.md)
 
-![Round-screen and web controls](docs/assets/overview.svg)
+[First installation](#first-installation) · [Wi-Fi setup](docs/usage.en.md#external-wi-fi) · [Node tests](docs/usage.en.md#node-selection-and-manual-measurements) · [Subscriptions](docs/usage.en.md#subscriptions)
+
+## Three ways to connect
+
+![Diagram of an existing wireless network feeding a U30 Pro with its hotspot off and a laptop connected by USB-C](docs/assets/overview.svg)
+
+| What you need | Internet source | How clients connect |
+| --- | --- | --- |
+| Share mobile data on the go | Cellular | U30 Pro hotspot or USB |
+| Connect just your laptop | Cellular | USB only, hotspot off |
+| Use an existing network at your desk | Personal Wi-Fi · experimental | USB only, hotspot off |
+
+### Join an external Wi-Fi network
+
+First connect a USB data cable and make sure the computer can open [UFI](http://192.168.0.1:2333/) over USB. **Entering external Wi-Fi mode turns off the hotspot.** In **外接 Wi-Fi**, save the stock admin password, enter external mode, then scan, choose a network and connect. Basic VPN use does not require saving this password. Enterprise 802.1X is unsupported.
+
+![UFI preview with sample networks, signal strength, security type and two buttons for returning to cellular](docs/assets/wifi-choices.png)
+
+Check the active uplink, signal and inbound isolation status in UFI. To leave, choose **5G+热点** on the round screen to restore the hotspot, or **5G纯USB** to stay on USB only. [Step-by-step screenshots](docs/usage.en.md#external-wi-fi)
+
+## On the round screen
+
+![Illustrated 2.2 screens showing mode selection, the Device page and a single-node latency test](docs/assets/native-ui.svg)
+
+- **Home** switches between Rule and Global. Each mode remembers its own node. Rule lets local and matching mainland traffic go direct. Global sends client traffic through the VPN group by default.
+- **设备 (Device)** shows the uplink, USB status, battery and temperature when available. Tap **检测出口连通** to check HTTPS connectivity through the current exit.
+- **节点 (Nodes)** lets you swipe left on a node and tap **测速** to measure its latency without switching exits. The bottom button tests the list. Refresh reads existing results. There are no scheduled full-list tests.
+- **更多 (More)** updates a saved subscription and sets up the [draggable home shortcut](docs/usage.en.md#home-overlay-shortcut). Closing the panel leaves VPN running.
+
+## In the UFI web panel
+
+![Preview of an external Wi-Fi uplink, USB, battery status, Global mode and a successful exit check](docs/assets/vpn-global.png)
+
+The preview shows **Global mode** using a Tokyo node over an external Wi-Fi connection. The green 204 result is an exit connectivity check. To compare nodes, open **节点 → 手动测速**. Use **订阅** to save or update an HTTPS subscription.
+
+[Compare routing modes](docs/usage.en.md#rule-and-global-modes) · [Browse and test nodes](docs/assets/vpn-nodes.png) · [See the subscription panel](docs/assets/vpn-subscription.png)
+
+*The round screens are illustrations. UFI screenshots use the offline preview and fictional data. The controls are in Chinese.*
 
 ## First installation
 
@@ -30,22 +65,9 @@ If the hotspot cannot reach GitHub, place the [original Mihomo archive](https://
 3. In “订阅” (Subscription), enter your own HTTPS URL on port 443 or 8443 and choose “保存并更新” (Save and update). No subscription or account is bundled.
 4. Pick a node and tap “开启 VPN”. Wait for “运行中” (Running) before testing a client. Open the round-screen controls from the installer or the Magisk module’s Action button.
 
-## Everyday use
+## Before connecting clients
 
-- Fresh installations default to **Rule mode**. Local and matching mainland traffic can go direct. In **Global mode**, clients use the VPN group by default.
-- Swipe left on a node and tap “测速” for its latency. The bottom button tests the whole list. Results are in milliseconds. No scheduled full-list tests run.
-- Check the exit on demand from “设备” (Device). Protection during early boot is not guaranteed.
-- VPN mode restricts several stock WebUI ports. UFI stays on port 2333. Only switch VPN off for the stock interface when direct traffic is acceptable.
-- **Optional personal Wi-Fi uplink** is experimental. Confirm UFI access over a USB data cable, then save your device’s stock admin password under “外接 Wi-Fi”. Joining an external network turns the hotspot off. Basic VPN use does not require saving this password in the plugin. Enterprise 802.1X is unsupported.
-
-![Round-screen gestures](docs/assets/native-ui.svg)
-
-<details>
-<summary>Web controls with synthetic data</summary>
-
-![UFI preview](docs/assets/web-preview.png)
-
-</details>
+After a reboot, wait for the gateway to start. Early boot traffic may be unprotected. When VPN is running, some stock WebUI ports are restricted. UFI remains available on port 2333. [Using the web panel](docs/usage.en.md#ufi-web-panel)
 
 ## Data and support
 

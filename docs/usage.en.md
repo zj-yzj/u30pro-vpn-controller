@@ -6,6 +6,10 @@
 
 ## Before using a device
 
+[Wi-Fi setup](#external-wi-fi) · [Routing examples](#rule-and-global-modes) · [Latency tests](#node-selection-and-manual-measurements) · [Subscriptions](#subscriptions)
+
+The round-screen drawings are illustrations. UFI screenshots use the plugin's offline preview with fictional data. The RC2 plugin still shows “v2.2 RC1” in its header. Verify the file against the [RC2 checksums](https://github.com/zj-yzj/u30pro-vpn-controller/releases/download/v2.2.0-rc.2/SHA256SUMS).
+
 1. On a trusted connection to the U30 Pro, sign in to [UFI](http://192.168.0.1:2333/). Use “插件功能 → 添加插件(.txt文件) → 提交” (Plugins → Add .txt plugin → Submit) to import `U30ProVPN.txt` from the same release.
 2. On a fresh installation, open “订阅” (Subscription), enter your own HTTPS URL, tap “保存并更新” (Save and update) and wait for nodes to appear.
 3. Select a node and tap “开启 VPN” (Enable VPN). Fresh installations default to Rule mode. Wait for the running state before checking connectivity on a hotspot or USB client.
@@ -20,7 +24,7 @@ Open “VPN 控制” with the Magisk module’s **Action** or the installer’s
 - “更多” (More) lets you update a saved subscription, configure the Home shortcut, refresh status or exit.
 - **Exiting leaves VPN running.** To stop it, tap “关闭 VPN” (Disable VPN) and confirm the actual state and client connectivity.
 
-![Earlier round-screen illustration. Controls may differ in this candidate.](assets/native-ui.svg)
+![2.2 round-screen illustrations of Home, Device and node testing](assets/native-ui.svg)
 
 ## Rule and Global modes
 
@@ -33,6 +37,16 @@ Each mode remembers your manual choice. On the first switch, the controller keep
 
 “运行中” (Running) reflects local runtime checks. For an exit check, tap “检测出口” on the web or “设备 → 检测出口连通” on the round screen. Check the required service from a client as well. “待检查” means protection is unconfirmed. Cold boots have a window before the gateway is ready. Keep clients that need protection disconnected until VPN reports running.
 
+### Two modes, two saved nodes
+
+The examples below pair Rule with Hong Kong and Global with Tokyo. Set the node once in each mode. Switching back recalls that mode’s selection as long as the node is still available. The uplink and VPN mode are separate choices. Changing one does not require you to change the other.
+
+| Rule · Hong Kong | Global · Tokyo |
+| --- | --- |
+| [![Rule mode, Hong Kong selected, cellular uplink](assets/vpn-rule.png)](assets/vpn-rule.png) | [![Global mode, Tokyo selected, external Wi-Fi and an HTTP 204 result](assets/vpn-global.png)](assets/vpn-global.png) |
+
+Tap either image to enlarge it. The green **204** means the exit check reached its test endpoint. It does not measure throughput or show a public IP address.
+
 ## Node selection and manual measurements
 
 | Action | Result |
@@ -41,6 +55,10 @@ Each mode remembers your manual choice. On the first switch, the controller keep
 | Hold a regular row on the round screen, swipe left and tap “测速” (Test) | Tests just that node, leaving your exit unchanged. Swipe right to close. |
 | Tap “节点 → 测速” on the device or “手动测速” on the web | Tests the subscription list and shows results automatically |
 | Tap web “刷新” (Refresh) or “更多 → 刷新状态” on the device | Reads existing results without testing nodes |
+
+In the web panel, search for a node by name. The blue row marks the current choice. Tap **手动测速** to test the list. The values in ms are latency samples.
+
+![UFI node search, selected node and latency results](assets/vpn-nodes.png)
 
 ## Measurements, Auto and status reads
 
@@ -55,17 +73,42 @@ Results are latency in milliseconds to `https://www.gstatic.com/generate_204`, e
 - **Download path.** VPN off uses a direct download. VPN on tries the local proxy first. Rule mode may retry directly if it fails. Global mode does not retry directly while VPN is enabled.
 - **Result.** If the selected node disappears, the manager returns to `Auto`. Updates with VPN enabled also check exit HTTPS connectivity. Download, parsing and validation failures retain the previous configuration. Apply failures trigger a recovery attempt. If recovery remains incomplete, check the actual mode and exit before continuing.
 
+![UFI subscription source, last update and available nodes. The URL field is empty.](assets/vpn-subscription.png)
+
 ## External Wi-Fi
 
-**External mode turns off the U30 Pro’s own hotspot.** The computer uses USB for its connection. Skip this section for basic VPN use.
+**External Wi-Fi is experimental.** The U30 Pro joins a personal Wi-Fi network and shares it with a computer over USB. **Its own hotspot turns off.** You can skip this setup if you only use cellular data and VPN.
 
-1. Connect a trusted computer with a USB data cable. Confirm it can open [UFI](http://192.168.0.1:2333/) through USB. Keep the cable connected.
-2. Open “外接 Wi-Fi” and enter this device’s **stock WebUI admin password**. Tap “保存管理密码” (Save admin password). UFI login and the external network have their own credentials. The plugin stores an authentication digest on the device and checks the credentials when you use the control. Protect the digest like a password. Save the new password after any change.
-3. Tap “进入外接 Wi-Fi 模式” (Enter external mode) and “扫描附近 Wi-Fi” (Scan). Select the network and connect. WPA2, WPA3-SAE, open and OWE support depends on the device and access point. **802.1X enterprise networks are unsupported.** If the uplink overlaps `192.168.0.0/24`, choose another network.
-4. Check “当前上行路由” (Active uplink route) and client connectivity. Switching uplinks can interrupt sessions. If Wi-Fi fails, check the actual uplink before resuming traffic to avoid unexpected cellular usage.
-5. Choose “切回 5G + 恢复热点” (Cellular with hotspot) or “切回 5G（纯 USB）” (Cellular with USB only). USB-only mode leaves the hotspot off. After restoring the hotspot, verify access before unplugging USB.
+![Network diagram showing external Wi-Fi to USB sharing](assets/overview.svg)
 
-If the screen prompts for web setup, save the stock admin password in UFI first.
+### 1. Keep USB access open
+
+Connect a trusted computer with a data cable and make sure you can open [UFI](http://192.168.0.1:2333/) over USB. Keep the cable connected. Under **外接 Wi-Fi**, enter the U30 Pro’s **stock WebUI admin password** and tap **保存管理密码**. The UFI passphrase and Wi-Fi network password are separate. The device stores an authentication digest and checks the password when you use a control. Protect that digest like a password. Save it again if the stock password changes.
+
+![Stock login saved while the cellular hotspot is still active. Enter external Wi-Fi mode is available.](assets/wifi-start.png)
+
+### 2. Scan, choose a network and connect
+
+Tap **进入外接 Wi-Fi 模式** and **扫描附近 Wi-Fi**. Select a network or type its SSID. Confirm the security type, enter its password if required and tap **连接此外部 Wi-Fi**. In this example, Studio-5G is a WPA2 network. The list shows the Wi-Fi band, security and signal level in dBm.
+
+![Selecting Studio-5G, entering credentials and managing saved networks in the offline preview](assets/wifi-scan.png)
+
+WPA2, WPA3-SAE, open and OWE support depends on the access point and device. **802.1X enterprise networks are unsupported.** Choose a network outside `192.168.0.0/24` to avoid a subnet conflict. The form and the saved list can show the same network after connection.
+
+### 3. Check the active uplink
+
+Look for **外接 Wi-Fi** in the first row. The next two rows show association details and inbound isolation status. Confirm connectivity from the USB client. If the external network fails, check the actual route before resuming traffic to avoid unexpected cellular use.
+
+![External Wi-Fi active, example SSID and address, signal at -51 dBm and inbound filtering enabled](assets/wifi-connected.png)
+
+### 4. Switch back to cellular
+
+Use **设备** on the round screen or **外接 Wi-Fi** in UFI. Switching can interrupt sessions. Keep USB connected until you can reach UFI through the restored hotspot.
+
+| Share the hotspot again | Keep USB only |
+| --- | --- |
+| **5G+热点** on the device or **切回 5G + 恢复热点** in UFI | **5G纯USB** on the device or **切回 5G（纯 USB）** in UFI |
+| [![Cellular with the hotspot enabled](assets/wifi-hotspot.png)](assets/wifi-hotspot.png) | [![Cellular with the hotspot off](assets/wifi-usb.png)](assets/wifi-usb.png) |
 
 **Before removal or handoff**, tap “移除” (Remove) for each saved network you want forgotten while still in external mode. Refresh to confirm. Switch back to cellular and restore the hotspot, then tap “清除已保存信息” (Clear saved information) and disable VPN. Uninstall does not automatically erase Wi-Fi networks. Private backups may contain sensitive data. See [Uninstalling and retained data](install.en.md#uninstalling-and-retained-data).
 
